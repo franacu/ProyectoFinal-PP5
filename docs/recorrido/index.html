@@ -567,6 +567,39 @@ function siguienteNota(direccion) {
   for (let i = indice + direccion; i >= 0 && i < lista.length; i += direccion) if (lista[i].nota || lista[i].tipo === "respuesta") return irA(i);
 }
 function elegirPedido(k) { clave = k; indice = 0; render(); }
+
+/* Avanzar o retroceder un lugar en toda la presentación:
+   en un pedido, un paso; en una etapa de fichas, un ítem.
+   Al llegar al final pasa al pedido siguiente o a la etapa siguiente (y al revés). */
+function mover(direccion) {
+  const e = R.etapas[etapa];
+  if (esReproductor()) {
+    const n = pasosDe(clave).length;
+    const siguiente = indice + direccion;
+    if (siguiente >= 0 && siguiente < n) return irA(siguiente);
+    const j = e.pedidos.indexOf(clave) + direccion;
+    if (j >= 0 && j < e.pedidos.length) {
+      clave = e.pedidos[j];
+      indice = direccion > 0 ? 0 : pasosDe(clave).length - 1;
+      return render();
+    }
+  } else {
+    const siguiente = item + direccion;
+    if (siguiente >= 0 && siguiente < e.items.length) return irAItem(siguiente);
+  }
+  // fin de la etapa: a la etapa vecina
+  const otra = etapa + direccion;
+  if (otra < 0 || otra >= R.etapas.length) return;
+  etapa = otra;
+  const nueva = R.etapas[etapa];
+  if (nueva.tipo === "reproductor") {
+    clave = direccion > 0 ? nueva.pedidos[0] : nueva.pedidos[nueva.pedidos.length - 1];
+    indice = direccion > 0 ? 0 : pasosDe(clave).length - 1;
+  } else {
+    item = direccion > 0 ? 0 : nueva.items.length - 1;
+  }
+  render();
+}
 function alternar() {
   if (!esReproductor()) return;
   if (reproduciendo) { clearInterval(reproduciendo); reproduciendo = null; }
@@ -582,15 +615,15 @@ document.addEventListener("click", ev => {
   else if (b.dataset.ir) { etapa = R.etapas.findIndex(x => x.tipo === "reproductor" && x.pedidos.includes(b.dataset.ir)); elegirPedido(b.dataset.ir); }
   else if (b.dataset.pedido) elegirPedido(b.dataset.pedido);
   else if (b.dataset.i) irA(+b.dataset.i);
-  else if (b.id === "atras") irA(indice - 1);
-  else if (b.id === "adelante") irA(indice + 1);
+  else if (b.id === "atras") mover(-1);
+  else if (b.id === "adelante") mover(1);
   else if (b.id === "nota-sig") siguienteNota(1);
   else if (b.id === "play") alternar();
 });
 document.addEventListener("keydown", ev => {
   if (ev.key === "ArrowRight" && ev.shiftKey) { siguienteCapa(); ev.preventDefault(); }
-  else if (ev.key === "ArrowRight") { irA(indice + 1); ev.preventDefault(); }
-  else if (ev.key === "ArrowLeft") { irA(indice - 1); ev.preventDefault(); }
+  else if (ev.key === "ArrowRight") { mover(1); ev.preventDefault(); }
+  else if (ev.key === "ArrowLeft") { mover(-1); ev.preventDefault(); }
   else if (ev.key === "ArrowDown") { siguienteNota(1); ev.preventDefault(); }
   else if (ev.key === "ArrowUp") { siguienteNota(-1); ev.preventDefault(); }
   else if (ev.key === " ") { alternar(); ev.preventDefault(); }
