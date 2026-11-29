@@ -10,8 +10,8 @@ import re  # noqa: E402
 import shutil  # noqa: E402
 import subprocess  # noqa: E402
 
-from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS, FLUJO, GUION,  # noqa: E402
-                       NOTAS, RELACIONES)
+from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,  # noqa: E402
+                       EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, NOTAS, RELACIONES)
 
 RAIZ = Path(__file__).resolve().parents[3]   # la raíz del repositorio
 SALIDA = Path(__file__).resolve().parent / "salida"
@@ -86,13 +86,38 @@ def rango(especificacion):
     return archivo, inicio, fin
 
 
+def ubicar_linea(archivo, desde, hasta, texto):
+    """Número de la línea que contiene `texto`: primero dentro del rango marcado, después en todo el archivo."""
+    lineas = codigo[archivo]
+    for numero in list(range(desde, hasta + 1)) + list(range(1, len(lineas) + 1)):
+        if texto in lineas[numero - 1]:
+            return numero
+    raise SystemExit(f"No encontré la línea {texto!r} en {archivo}")
+
+
 def preparar(etapa):
     for item in etapa["items"]:
         if "codigo" in item:
             archivo, desde, hasta = rango(item["codigo"])
             item["archivo"], item["desde"], item["hasta"] = archivo, desde, hasta
             del item["codigo"]
+        clave = etapa["id"] + "-" + item["id"]
+        if clave in LINEAS:
+            item["lineas"] = [[ubicar_linea(item["archivo"], item["desde"], item["hasta"], texto), explicacion]
+                              for texto, explicacion in LINEAS[clave]]
     return etapa
+
+
+def lineas_de_prueba(archivo, desde, hasta):
+    """Las líneas importantes de un test: qué rechazo espera y qué verifica."""
+    elegidas = []
+    for numero in range(desde, hasta + 1):
+        texto = codigo[archivo][numero - 1].strip()
+        for comienzo, explicacion in EXPLICACION_DE_PRUEBA:
+            if texto.startswith(comienzo):
+                elegidas.append([numero, explicacion])
+                break
+    return elegidas[:5]
 
 
 # ── Cierre: los 19 PV con sus pruebas ─────────────────────────
@@ -154,6 +179,7 @@ for pv, titulo, pide, resuelve in escenarios():
         archivo, nombre, desde, hasta = pruebas[0]
         codigo.setdefault(archivo, (RAIZ / archivo).read_text().split("\n"))
         item["archivo"], item["desde"], item["hasta"] = archivo, desde, hasta
+        item["lineas"] = lineas_de_prueba(archivo, desde, hasta)
     items_cierre.append(item)
 items_cierre.append({"id": "pv19", "titulo": "PV19 · Demostración integral", "recorrido": "A1",
                      "ficha": [["Qué pide", "Recorrer el flujo completo: aviso, emergencia, misiones, asignación, "

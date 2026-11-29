@@ -605,3 +605,191 @@ ARQUITECTURA = {
          "ficha": [["Qué levanta", "docker compose up: la API, MongoDB y Keycloak con el realm importado."]]},
     ],
 }
+
+
+# ══ Línea por línea ════════════════════════════════════════════
+# Por cada ficha: (texto que identifica la línea, qué dice y por qué está así).
+# Se busca primero dentro del rango marcado de la ficha y, si no está, en todo el archivo.
+
+LINEAS = {
+    # ── Clases ──
+    "clases-aviso": [
+        ("_validar_datos(reportante_id", "Lo primero: validar todo. Si falta un dato se lanza la excepción y el aviso nunca existe a medias."),
+        ("aviso_id = str(uuid.uuid4())", "Si no viene un id, se genera uno nuevo. Al restaurar desde la base se pasa el id guardado."),
+        ("self._estado: _Estado = _Pendiente()", "R1: todo aviso nace pendiente. Se guarda un OBJETO estado, no un texto: después se le delega."),
+        ("self._notas: list[Nota] = []", "Lista porque puede haber muchas notas (0..*). Privada: solo agregar_nota() la modifica."),
+        ("self._descarte: Descarte | None = None", "Un aviso tiene a lo sumo un descarte (0..1): o hay uno, o None. Nace en None porque se descarta después."),
+        ("self._registros: list[Registro] = [primer_registro]", "El historial nace con su primer registro: «aviso registrado» (§9)."),
+        ("def notas(self) -> tuple[Nota, ...]:", "Afuera sale una tupla: no tiene append, así que nadie agrega una nota salteando las reglas."),
+    ],
+    "clases-nota": [
+        ("raise NotaInvalida(\"La nota no puede estar vacía\")", "La validación está en el __init__: una nota sin texto no llega a existir."),
+        ("self._texto = texto", "Atributos privados que se asignan una sola vez."),
+        ("def texto(self) -> str:", "Solo propiedad de lectura, sin setter: la nota no se puede cambiar después. Eso es un objeto valor."),
+        ("raise JustificacionVacia(\"Descartar exige una justificación\")", "R4: descartar sin justificación es imposible porque el objeto Descarte no se deja crear."),
+    ],
+    "clases-emergencia": [
+        ("raise AceptacionInvalida(\"La emergencia necesita aviso de origen", "Valida los datos que le pasa el aviso antes de existir."),
+        ("self._aviso_id = aviso_id", "Recuerda de qué aviso nació (trazabilidad). El aviso, en cambio, no guarda la emergencia."),
+        ("self._gravedad = gravedad", "Es la gravedad CONFIRMADA por el operador, no la estimada por el reportante."),
+        ("self._estado: _Estado = _Abierta()", "State: nace abierta. Cerrada, todo lanza EmergenciaCerrada."),
+        ("self._misiones: dict[str, Mision] = {}", "Diccionario por id: buscar una misión es preguntar por la clave. Privado: composición."),
+        ("def misiones(self) -> tuple[VistaMision, ...]:", "Hacia afuera salen fotos de solo lectura, nunca las misiones: así nadie opera una misión sin pasar por la emergencia."),
+        ("def clave_de_prioridad(self)", "Menor clave = más urgente: gravedad alta primero y, a igual gravedad, la más antigua (§4, PV03)."),
+    ],
+    "clases-mision": [
+        ("class Mision(ABC):", "Abstracta: no existe «una misión» a secas, siempre es de un tipo."),
+        ("situaciones_admitidas: tuple[TipoSituacion, ...]", "Dato de clase que cada subclase completa. La base lo usa en verificar_situacion()."),
+        ("puestos: tuple[Competencia, ...]", "Un puesto = una persona distinta. Rescate pide conducción, rescate, rescate."),
+        ("def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None) -> Mision:", "Default redefinible: crea la misión ignorando la cantidad. Solo Evacuacion lo redefine."),
+        ("def cantidad_personas(self) -> int | None:", "Default en la base: None. En lugar de preguntar «¿es evacuación?» con getattr (clase 3, diap. 40)."),
+        ("def verificar_vehiculo(self, vehiculo: Vehiculo) -> None:", "Abstracto: cada tipo de misión le pregunta al vehículo lo suyo (doble despacho)."),
+        ("if situacion not in self.situaciones_admitidas:", "La base arma el flujo una sola vez; el dato lo pone cada hija (clase 3, diap. 36)."),
+        ("super().__init__(objetivo, mision_id)", "Evacuacion extiende el constructor: valida su cantidad y después delega en la base."),
+    ],
+    "clases-valores-mision": [
+        ("raise MisionInvalida(\"La novedad necesita autor, texto y fecha\")", "Igual que Nota: validación al crearse."),
+        ("raise ResultadoInvalido(\"Finalizar exige describir las tareas realizadas\")", "§2.3: no se finaliza sin describir las tareas."),
+        ("def satisfactorio(self) -> bool:", "La emergencia solo se cierra con al menos una misión satisfactoria: el resultado sabe contestarlo."),
+        ("class VistaMision:", "Foto de solo lectura: tiene datos pero ninguna operación."),
+    ],
+    "clases-unidad": [
+        ("dotacion = [jefe]", "El jefe es parte de la dotación: se guarda junto al resto del personal."),
+        ("if persona.id in personal_por_id:", "Si el mismo id aparece dos veces, se rechaza: una persona no figura dos veces en la unidad."),
+        ("self._personal = personal_por_id", "Diccionario id → Persona: «¿pertenece?» es preguntar por la clave."),
+        ("self._condicion: _Condicion = _Habilitada()", "State de la condición de servicio: nace habilitada."),
+        ("self._mision_id: str | None = None", "La misión que la compromete, o None si está libre: una misión a la vez."),
+        ("def tiene_persona(self, persona_id: str) -> bool:", "LA respuesta a «¿cómo sé si una persona pertenece a la unidad?»."),
+        ("self._mision_id = mision.id", "Paso 7 de comprometer(): recién acá queda reservada, después de pasar todas las verificaciones."),
+        ("def _exigir_modificable(self) -> None:", "Comprometida no se modifica (§8.4): todas las operaciones administrativas empiezan por acá."),
+    ],
+    "clases-recursos": [
+        ("competencias = tuple(competencias)", "Acepta lista o tupla y la guarda como tupla: no se puede modificar."),
+        ("if len(competencias) == 0:", "§5.3: toda persona tiene al menos una competencia."),
+        ("if not Competencia.contiene(competencia):", "Solo competencias del catálogo del enunciado."),
+        ("return competencia in self._competencias", "tiene(): la distribución de puestos le pregunta a cada persona."),
+    ],
+    "clases-vehiculos": [
+        ("categoria: CategoriaVehiculo  # cada subclase pone la suya", "Atributo de clase, como `nombre` en los estados de la cátedra."),
+        ("def crear(cls, vehiculo_id: str, condicion: CondicionOperativa,", "Default redefinible: la base ignora la capacidad; TransportePersonas la usa."),
+        ("def capacidad_evacuados(self) -> int | None:", "Default None en la base: así no hace falta getattr ni preguntar la clase."),
+        ("def verificar_rescate(self) -> None:", "Por defecto rechaza: un vehículo no sirve para nada salvo lo que su clase habilite."),
+        ("super().__init__(vehiculo_id, condicion)", "TransportePersonas extiende el constructor: valida su capacidad y delega en la base."),
+        ("if cantidad_personas > self._capacidad_evacuados:", "PV06: 8 personas no entran en un transporte de 6 plazas."),
+        ("pass  # sirve para rescatar", "VehiculoRescate redefine solo lo que habilita. No hay un if que compare categorías."),
+    ],
+    "clases-flota": [
+        ("self._bases: dict[str, BaseOperativa] = {}", "La flota conoce todas las bases y unidades: es la única que puede ver repetidos entre unidades."),
+        ("def incorporar_personal(", "Antes de sumar una persona a una unidad, se fija que no esté en otra (§5.2)."),
+        ("unidad.id != salvo_unidad_id and unidad.tiene_persona(persona_id)", "Recorre las demás unidades: si alguna ya la tiene, RecursoDuplicado."),
+    ],
+    "clases-registro": [
+        ("if len(recursos) == 0:", "Todo registro dice sobre qué recursos actuó (aviso, misión, unidad…)."),
+        ("detalle_en_texto[clave] = str(detalle[clave])", "El detalle se guarda siempre como texto: así se guarda igual en Mongo."),
+        ("def detalle(self) -> dict[str, str]:", "Devuelve una copia: modificarla no cambia el registro. El historial no se altera (PV17)."),
+    ],
+    "clases-estados": [
+        ("raise self._operacion_no_admitida(\"asignarse\")", "La base rechaza todo por defecto: cada estado redefine solo lo que admite."),
+        ("return _Asignada()", "Cada transición la decide el estado y devuelve el estado siguiente."),
+        ("def verificar_concluida(self) -> None:", "Para cerrar la emergencia: Finalizada y Cancelada no hacen nada; las demás lanzan."),
+        ("_CLASE_DE_ESTADO = {", "Factory simple: el nombre guardado en Mongo se traduce a la clase de estado."),
+    ],
+    "clases-errores": [
+        ("class ErrorDeDominio(Exception):", "La raíz: todo lo que rechaza el dominio. La API lo traduce a 422 si no hay algo más específico."),
+        ("class AsignacionRechazada(ErrorDeDominio):", "Familia de los rechazos de asignación (§8.2)."),
+        ("class UnidadOcupada(AsignacionRechazada, UnidadComprometida):", "Herencia múltiple: es un rechazo de asignación y también una unidad comprometida."),
+        ("class NoEsJefeDeLaUnidad(ErrorDeDominio):", "La API lo traduce a 403: existe, pero no te corresponde."),
+    ],
+    # ── Relaciones ──
+    "relaciones-r-notas": [
+        ("self._notas: list[Nota] = []", "0..*: una lista, porque un aviso puede tener muchas notas. Arranca vacía."),
+        ("self._descarte: Descarte | None = None", "0..1: un solo descarte o ninguno. `Descarte | None` lo dice en el tipo; nace en None."),
+        ("self._notas.append(nota)", "La nota se agrega solo desde agregar_nota(), después de validar estado y autor."),
+        ("self._descarte = descarte", "El descarte se asigna solo en descartar(), una vez: después el estado ya no lo permite."),
+    ],
+    "relaciones-r-crea": [
+        ("emergencia = Emergencia(self._id", "El aviso CREA la emergencia con sus datos y los confirmados por el operador."),
+        ("return emergencia", "La devuelve y no la guarda: por eso es dependencia y no asociación."),
+        ("estado_siguiente = self._estado.aceptar()", "1 → 0..1: aceptar solo funciona en pendiente; un aviso aceptado no origina otra."),
+    ],
+    "relaciones-r-misiones": [
+        ("self._misiones: dict[str, Mision] = {}", "0..*: diccionario por id. Privado: la misión vive dentro de la emergencia."),
+        ("self._misiones[mision.id] = mision", "Única forma de agregar: crear_mision(), con la emergencia abierta y la situación admitida."),
+        ("vistas.append(mision.vista())", "Hacia afuera, fotos: nadie toca una misión sin pasar por la emergencia."),
+    ],
+    "relaciones-r-novedades": [
+        ("self._novedades: list[Novedad] = []", "0..*: muchas novedades durante la ejecución."),
+        ("self._resultado: Resultado | None = None", "0..1: el resultado existe solo cuando la misión finaliza."),
+    ],
+    "relaciones-r-herencia-mision": [
+        ("class Rescate(Mision):", "Hereda todo el flujo; define solo sus datos y sus verificaciones."),
+        ("puestos = (Competencia.CONDUCCION, Competencia.RESCATE, Competencia.RESCATE)", "§6.2: dos rescatistas DISTINTOS."),
+        ("self._exigir_equipo(unidad, CategoriaEquipo.EQUIPO_DE_RESCATE)", "Usa un método privado de la base: lo común está una sola vez."),
+    ],
+    "relaciones-r-unidad": [
+        ("class _SinUnidad(_Asignacion):", "Null Object: «sin unidad» también es un objeto, con el mismo comportamiento que una unidad."),
+        ("pass  # no hay unidad que liberar", "Liberar sin unidad no hace nada: no hace falta preguntar `if unidad is None`."),
+        ("raise NoEsJefeDeLaUnidad(\"La misión no tiene una unidad asignada\")", "Sin unidad, nadie es su jefe."),
+        ("self._unidad = unidad", "_ConUnidad guarda la referencia: la asociación Misión → Unidad."),
+        ("self._unidad.liberar(mision_id)", "Delega en la unidad real."),
+    ],
+    "relaciones-r-flota": [
+        ("self._bases: dict[str, BaseOperativa] = {}", "La flota es dueña de las bases (composición)…"),
+        ("self._unidades: dict[str, Unidad] = {}", "…y de las unidades: desde acá se controla que no se repitan recursos."),
+    ],
+    "relaciones-r-personal": [
+        ("personal_por_id: dict[str, Persona] = {}", "1..*: siempre está al menos el jefe."),
+        ("raise RecursoDuplicado(\"Una persona no puede figurar dos veces en la unidad\")", "Dentro de la unidad no se repite nadie."),
+        ("equipamiento_por_id: dict[str, Equipo] = {}", "0..*: la unidad puede no tener equipo."),
+        ("self._vehiculo = vehiculo", "Exactamente 1 vehículo; se cambia con cambiar_vehiculo(), no se borra."),
+    ],
+    "relaciones-r-herencia-vehiculo": [
+        ("pass  # sirve para rescatar", "Redefine solo lo que habilita."),
+        ("pass  # sirve para asistencia sanitaria", "La ambulancia habilita asistencia. Para rescatar hereda el rechazo de la base."),
+    ],
+    "relaciones-r-historial": [
+        ("self._registros: list[Registro] = [primer_registro]", "1..*: el historial nace con un registro y solo crece."),
+    ],
+    # ── Arquitectura ──
+    "arquitectura-capas": [
+        ("aplicacion.state.servicio_avisos = ServicioAvisos(repos.avisos, repos.emergencias, reloj)", "Los servicios se crean una sola vez y reciben sus repositorios (inyección)."),
+        ("if repositorios is not None:", "En los tests se pasan repositorios en memoria; si no, se conecta a Mongo."),
+        ("base = conexion.conectar()", "Producción: MongoDB."),
+        ("aplicacion.include_router(RouterAvisos().router)", "Cada módulo aporta su router."),
+    ],
+    "arquitectura-repositorio": [
+        ("class RepositorioEmergencias(Protocol):", "El contrato: qué métodos tiene que tener un repositorio de emergencias."),
+        ("def guardar(self, emergencia: Emergencia) -> None: ...", "Recibe y devuelve objetos del dominio: el servicio no ve documentos de Mongo."),
+    ],
+    "arquitectura-documento": [
+        ("VERSION_ESQUEMA = 3", "Cada documento guarda con qué versión se escribió."),
+        ("def _de_v2_a_v3(documento: dict) -> dict:", "Si cambia la forma de guardar, se agrega una función como esta y el dominio no se toca."),
+        ("mision_migrada = dict(mision)", "Trabaja sobre una copia: el documento original no se modifica."),
+        ("_MIGRACIONES = {1: _de_v1_a_v2, 2: _de_v2_a_v3}", "migrar() aplica una por una las que faltan hasta llegar a la versión actual."),
+    ],
+    "arquitectura-seguridad": [
+        ("return Usuario.desde_token(verificador.verificar(credenciales.credentials))", "Verifica la firma del token contra Keycloak y arma el Usuario con su perfil."),
+        ("raise HTTPException(status.HTTP_401_UNAUTHORIZED, \"Falta el token\"", "Sin token: 401."),
+        ("def requiere(*perfiles: Perfil):", "Arma una dependencia por ruta: Depends(requiere(Perfil.OPERADOR))."),
+        ("if not usuario.tiene_alguno_de(perfiles):", "Perfil equivocado: 403 antes de llegar al router."),
+    ],
+    "arquitectura-errores-http": [
+        ("ERRORES_PROHIBIDO = (", "Existe, pero no te corresponde: 403."),
+        ("ERRORES_DE_CONFLICTO = (", "Choca con el estado actual: 409."),
+        ("aplicacion.add_exception_handler(errores.ErrorDeDominio, _dato_invalido)", "El resto de los errores del dominio: 422."),
+        ("for clase_de_error in ERRORES_DE_CONFLICTO:", "Cada error se registra con su manejador; FastAPI elige el más específico."),
+    ],
+    "arquitectura-docker": [
+        ("  api:", "La API, construida con el Dockerfile del proyecto."),
+        ("  db:", "MongoDB, con un volumen para que los datos sobrevivan al reinicio."),
+        ("  keycloak:", "Keycloak, que importa el realm crce con los cinco perfiles."),
+    ],
+}
+
+# Para las pruebas de cada PV (se generan solas a partir del código del test).
+EXPLICACION_DE_PRUEBA = [
+    ("with pytest.raises(", "Espera que el dominio rechace la operación con esa excepción."),
+    ("assert_rechazada_sin_cambios(", "Además del rechazo, verifica que no cambió nada (PV18)."),
+    ("asignar_rechazada_sin_cambios(", "Además del rechazo, verifica que no cambió nada (PV18)."),
+    ("assert ", "Verifica el resultado esperado."),
+]
