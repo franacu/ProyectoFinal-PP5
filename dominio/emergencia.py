@@ -104,7 +104,7 @@ class Emergencia:
         if not hay_texto(operador_id) or creada_en is None:
             raise AceptacionInvalida("La emergencia necesita operador y fecha de aceptación")
         if emergencia_id is None:
-            emergencia_id = str(uuid.uuid4())
+            emergencia_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
         self._id = emergencia_id
         self._aviso_id = aviso_id
         self._reportante_id = reportante_id

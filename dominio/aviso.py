@@ -193,7 +193,7 @@ class Aviso:
     ) -> None:
         _validar_datos(reportante_id, ubicacion, tipo, gravedad_estimada, descripcion, registrado_en)
         if aviso_id is None:
-            aviso_id = str(uuid.uuid4())
+            aviso_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
         self._id = aviso_id
         self._reportante_id = reportante_id
         self._ubicacion = ubicacion

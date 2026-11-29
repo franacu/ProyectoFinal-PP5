@@ -319,7 +319,7 @@ class Mision(ABC):
         if not hay_texto(objetivo):
             raise MisionInvalida("La misión necesita un objetivo")
         if mision_id is None:
-            mision_id = str(uuid.uuid4())
+            mision_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
         self._id = mision_id
         self._objetivo = objetivo.strip()
         self._estado: _Estado = _Pendiente()
