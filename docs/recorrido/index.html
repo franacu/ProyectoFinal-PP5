@@ -43,7 +43,9 @@ header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none}
 
 /* ruta */
 .ruta{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:14px 20px 10px;border-bottom:1px solid var(--line);position:relative}
-.estacion{position:relative;text-align:center;padding-top:30px}
+.estacion{position:relative;text-align:center;padding:30px 2px 4px;border:0;background:none;font:inherit;color:inherit;border-radius:8px;cursor:pointer}
+.estacion:hover:not(:disabled){background:var(--panel)}
+.estacion:disabled{cursor:default;opacity:.45}
 .estacion::before{content:"";position:absolute;top:10px;left:0;right:0;height:4px;background:var(--line)}
 .estacion:first-child::before{left:50%}.estacion:last-child::before{right:50%}
 .estacion i{position:absolute;top:2px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;
@@ -176,7 +178,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 19:30</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 19:40</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -212,7 +214,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
     <div class="tiempo" id="tiempo" role="slider" aria-label="Línea de tiempo del pedido" tabindex="0"></div>
     <div><div class="contador" id="contador"></div>
-      <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir</div></div>
+      <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
   </footer>
 </div>
 <script src="datos.js"></script>
@@ -372,7 +374,8 @@ function renderReproductor() {
   const recorridas = new Set();
   for (let i = 0; i <= indice; i++) recorridas.add(ESTACION_DE_CAPA[lista[i].capa]);
   const hayError = paso.tipo === "excepcion" || (paso.tipo === "respuesta" && p.codigo >= 400);
-  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<div class="estacion ${id === activa ? "activa" : ""} ${recorridas.has(id) ? "recorrida" : ""} ${hayError && id === activa ? "error" : ""}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></div>`).join("");
+  const presentes = new Set(lista.map(x => ESTACION_DE_CAPA[x.capa]));
+  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<button class="estacion ${id === activa ? "activa" : ""} ${recorridas.has(id) ? "recorrida" : ""} ${hayError && id === activa ? "error" : ""}" data-estacion="${id}" ${presentes.has(id) ? "" : "disabled"} title="Ir al próximo paso en ${nombre}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></button>`).join("");
 
   // código
   const conCodigo = paso.archivo && R.codigo[paso.archivo] && paso.linea;
@@ -437,7 +440,9 @@ function renderReproductor() {
 
 /* ── etapas de fichas ── */
 function ruta(estacionActiva) {
-  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<div class="estacion ${id === estacionActiva ? "activa" : ""}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></div>`).join("");
+  const items = R.etapas[etapa].items, estacionDe = x => x.estacion || R.etapas[etapa].estacion;
+  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => { const hay = items.some(x => estacionDe(x) === id);
+    return `<button class="estacion ${id === estacionActiva ? "activa" : ""}" data-estacion="${id}" ${hay ? "" : "disabled"} title="${hay ? "Ir a " + nombre : ""}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></button>`; }).join("");
 }
 
 function marcarRango(archivo, desde, hasta) {
@@ -569,6 +574,22 @@ function siguienteNota(direccion) {
 }
 function elegirPedido(k) { clave = k; indice = 0; render(); }
 
+/* Clic en una estación de la ruta: en un pedido, salta al próximo paso que corre en esa capa
+   (si no hay más adelante, al primero); en una etapa de fichas, al próximo ítem de esa capa. */
+function irAEstacion(id) {
+  if (esReproductor()) {
+    const lista = pasosDe(clave);
+    let desde = indice + 1;
+    // si ya estoy en esa capa, salto al próximo tramo en que el pedido vuelve a entrar a ella
+    while (desde < lista.length && ESTACION_DE_CAPA[lista[indice].capa] === id && ESTACION_DE_CAPA[lista[desde].capa] === id) desde++;
+    for (let i = desde; i < lista.length; i++) if (ESTACION_DE_CAPA[lista[i].capa] === id) return irA(i);
+    for (let i = 0; i <= indice; i++) if (ESTACION_DE_CAPA[lista[i].capa] === id) return irA(i);
+    return;
+  }
+  const e = R.etapas[etapa], n = e.items.length;
+  for (let k = 1; k <= n; k++) { const j = (item + k) % n; if ((e.items[j].estacion || e.estacion) === id) return irAItem(j); }
+}
+
 /* Avanzar o retroceder un lugar en toda la presentación:
    en un pedido, un paso; en una etapa de fichas, un ítem.
    Al llegar al final pasa al pedido siguiente o a la etapa siguiente (y al revés). */
@@ -611,7 +632,8 @@ function alternar() {
 document.addEventListener("click", ev => {
   const b = ev.target.closest("button,[data-i],[data-item]");
   if (!b) return;
-  if (b.dataset.etapa) irAEtapa(+b.dataset.etapa);
+  if (b.dataset.estacion) irAEstacion(b.dataset.estacion);
+  else if (b.dataset.etapa) irAEtapa(+b.dataset.etapa);
   else if (b.dataset.item) irAItem(+b.dataset.item);
   else if (b.dataset.ir) { etapa = R.etapas.findIndex(x => x.tipo === "reproductor" && x.pedidos.includes(b.dataset.ir)); elegirPedido(b.dataset.ir); }
   else if (b.dataset.pedido) elegirPedido(b.dataset.pedido);
