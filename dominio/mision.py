@@ -14,7 +14,7 @@ unidad de una misión pendiente es "no hacer nada", sin un if.
 Cada operación verifica TODO antes de modificar algo (§9, PV18).
 """
 
-from __future__ import annotations  # permite nombrar una clase antes de definirla (p. ej. "-> _Estado")
+from __future__ import annotations  # permite usar en las anotaciones una clase definida más abajo
 
 import uuid
 from abc import ABC, abstractmethod
@@ -44,7 +44,7 @@ from dominio.vehiculos import Vehiculo
 class Novedad:
     """Lo que informa el jefe durante la ejecución (§2.3)."""
 
-    def __init__(self, jefe_id: str, texto: str, fecha_hora: datetime) -> None:
+    def __init__(self, jefe_id: str, texto: str, fecha_hora: datetime):
         if not hay_texto(texto) or not hay_texto(jefe_id) or fecha_hora is None:
             raise MisionInvalida("La novedad necesita autor, texto y fecha")
         self._jefe_id = jefe_id
@@ -52,22 +52,22 @@ class Novedad:
         self._fecha_hora = fecha_hora
 
     @property
-    def jefe_id(self) -> str:
+    def jefe_id(self):
         return self._jefe_id
 
     @property
-    def texto(self) -> str:
+    def texto(self):
         return self._texto
 
     @property
-    def fecha_hora(self) -> datetime:
+    def fecha_hora(self):
         return self._fecha_hora
 
 
 class Resultado:
     """Lo que registra el jefe al finalizar (§2.3): resultado y tareas realizadas."""
 
-    def __init__(self, resultado: ResultadoMision, tareas: str, fecha_hora: datetime) -> None:
+    def __init__(self, resultado: ResultadoMision, tareas: str, fecha_hora: datetime):
         if not ResultadoMision.contiene(resultado):
             raise ResultadoInvalido("Resultado fuera de catálogo")
         if not hay_texto(tareas):
@@ -79,19 +79,19 @@ class Resultado:
         self._fecha_hora = fecha_hora
 
     @property
-    def resultado(self) -> ResultadoMision:
+    def resultado(self):
         return self._resultado
 
     @property
-    def tareas(self) -> str:
+    def tareas(self):
         return self._tareas
 
     @property
-    def fecha_hora(self) -> datetime:
+    def fecha_hora(self):
         return self._fecha_hora
 
     @property
-    def satisfactorio(self) -> bool:
+    def satisfactorio(self):
         return self._resultado is ResultadoMision.SATISFACTORIO
 
 
@@ -103,7 +103,7 @@ class VistaMision:
 
     def __init__(self, mision_id: str, tipo: TipoMision, objetivo: str, estado: EstadoMision,
                  unidad_id: str | None, novedades: tuple, resultado: Resultado | None,
-                 cantidad_personas: int | None) -> None:
+                 cantidad_personas: int | None):
         self._id = mision_id
         self._tipo = tipo
         self._objetivo = objetivo
@@ -114,35 +114,35 @@ class VistaMision:
         self._cantidad_personas = cantidad_personas
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def tipo(self) -> TipoMision:
+    def tipo(self):
         return self._tipo
 
     @property
-    def objetivo(self) -> str:
+    def objetivo(self):
         return self._objetivo
 
     @property
-    def estado(self) -> EstadoMision:
+    def estado(self):
         return self._estado
 
     @property
-    def unidad_id(self) -> str | None:
+    def unidad_id(self):
         return self._unidad_id
 
     @property
-    def novedades(self) -> tuple:
+    def novedades(self):
         return self._novedades
 
     @property
-    def resultado(self) -> Resultado | None:
+    def resultado(self):
         return self._resultado
 
     @property
-    def cantidad_personas(self) -> int | None:
+    def cantidad_personas(self):
         """Solo las evacuaciones la tienen; en las demás es None."""
         return self._cantidad_personas
 
@@ -167,88 +167,88 @@ class _Estado(ABC):
 
     nombre: EstadoMision
 
-    def _operacion_no_admitida(self, operacion: str) -> MisionEnEstadoInvalido:
+    def _operacion_no_admitida(self, operacion: str):
         """Privado: arma el error con el motivo (p. ej. "Una misión pendiente no puede iniciarse")."""
         return MisionEnEstadoInvalido(f"Una misión {self.nombre.value} no puede {operacion}")
 
-    def asignar(self) -> _Estado:
+    def asignar(self):
         raise self._operacion_no_admitida("asignarse")
 
-    def reasignar(self) -> _Estado:
+    def reasignar(self):
         raise self._operacion_no_admitida("reasignarse")
 
-    def rechazar(self) -> _Estado:
+    def rechazar(self):
         raise self._operacion_no_admitida("rechazarse")
 
-    def iniciar(self) -> _Estado:
+    def iniciar(self):
         raise self._operacion_no_admitida("iniciarse")
 
-    def permitir_novedad(self) -> None:
+    def permitir_novedad(self):
         raise self._operacion_no_admitida("registrar novedades")
 
-    def finalizar(self) -> _Estado:
+    def finalizar(self):
         raise self._operacion_no_admitida("finalizarse")
 
-    def cancelar(self) -> _Estado:
+    def cancelar(self):
         raise self._operacion_no_admitida("cancelarse")
 
-    def verificar_concluida(self) -> None:
+    def verificar_concluida(self):
         raise MisionSinConcluir(f"Hay una misión {self.nombre.value}: debe finalizar o cancelarse")
 
-    def es_exitosa(self, resultado: Resultado | None) -> bool:
+    def es_exitosa(self, resultado: Resultado | None):
         return False
 
 
 class _Pendiente(_Estado):
     nombre = EstadoMision.PENDIENTE
 
-    def asignar(self) -> _Estado:
+    def asignar(self):
         return _Asignada()
 
-    def cancelar(self) -> _Estado:
+    def cancelar(self):
         return _Cancelada()
 
 
 class _Asignada(_Estado):
     nombre = EstadoMision.ASIGNADA
 
-    def reasignar(self) -> _Estado:
+    def reasignar(self):
         return _Asignada()
 
-    def rechazar(self) -> _Estado:
+    def rechazar(self):
         return _Pendiente()
 
-    def iniciar(self) -> _Estado:
+    def iniciar(self):
         return _EnEjecucion()
 
-    def cancelar(self) -> _Estado:
+    def cancelar(self):
         return _Cancelada()
 
 
 class _EnEjecucion(_Estado):
     nombre = EstadoMision.EN_EJECUCION
 
-    def permitir_novedad(self) -> None:
+    def permitir_novedad(self):
         pass
 
-    def finalizar(self) -> _Estado:
+    def finalizar(self):
         return _Finalizada()
 
 
 class _Finalizada(_Estado):
     nombre = EstadoMision.FINALIZADA
 
-    def verificar_concluida(self) -> None:
+    def verificar_concluida(self):
         pass
 
-    def es_exitosa(self, resultado: Resultado | None) -> bool:
+    def es_exitosa(self, resultado: Resultado | None):
         return resultado is not None and resultado.satisfactorio
 
 
 class _Cancelada(_Estado):
     nombre = EstadoMision.CANCELADA
 
-    def verificar_concluida(self) -> None:
+    def verificar_concluida(self):
         pass
 
 
@@ -269,41 +269,41 @@ class _Asignacion(ABC):
 
     @property
     @abstractmethod
-    def unidad_id(self) -> str | None: ...
+    def unidad_id(self): ...
 
     @abstractmethod
-    def liberar(self, mision_id: str) -> None: ...
+    def liberar(self, mision_id: str): ...
 
     @abstractmethod
-    def exigir_jefe(self, persona_id: str) -> None: ...
+    def exigir_jefe(self, persona_id: str): ...
 
 
 class _SinUnidad(_Asignacion):
     """Null Object: se comporta como una unidad, pero "no hace nada" o rechaza."""
 
     @property
-    def unidad_id(self) -> None:
+    def unidad_id(self):
         return None
 
-    def liberar(self, mision_id: str) -> None:
+    def liberar(self, mision_id: str):
         pass  # no hay unidad que liberar
 
-    def exigir_jefe(self, persona_id: str) -> None:
+    def exigir_jefe(self, persona_id: str):
         raise NoEsJefeDeLaUnidad("La misión no tiene una unidad asignada")
 
 
 class _ConUnidad(_Asignacion):
-    def __init__(self, unidad: Unidad) -> None:
+    def __init__(self, unidad: Unidad):
         self._unidad = unidad
 
     @property
-    def unidad_id(self) -> str:
+    def unidad_id(self):
         return self._unidad.id
 
-    def liberar(self, mision_id: str) -> None:
+    def liberar(self, mision_id: str):
         self._unidad.liberar(mision_id)
 
-    def exigir_jefe(self, persona_id: str) -> None:
+    def exigir_jefe(self, persona_id: str):
         self._unidad.exigir_jefe(persona_id)
 
 
@@ -314,7 +314,7 @@ class Mision(ABC):
     situaciones_admitidas: tuple  # §6.4
     puestos: tuple               # §6.1–6.3: un puesto = una persona distinta
 
-    def __init__(self, objetivo: str, mision_id: str | None = None) -> None:
+    def __init__(self, objetivo: str, mision_id: str | None = None):
         if not hay_texto(objetivo):
             raise MisionInvalida("La misión necesita un objetivo")
         if mision_id is None:
@@ -327,7 +327,7 @@ class Mision(ABC):
         self._resultado = None
 
     @classmethod
-    def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None) -> Mision:
+    def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None):
         """Crea una misión de esta clase. Por defecto la cantidad de personas no se usa;
         Evacuacion redefine este método porque sí la necesita."""
         return cls(objetivo, mision_id)
@@ -343,7 +343,7 @@ class Mision(ABC):
         unidad: Unidad | None,
         novedades: tuple,
         resultado: Resultado | None,
-    ) -> Mision:
+    ):
         """Reconstruye una misión guardada. Recibe solo objetos del dominio.
 
         `unidad` es la unidad ya restaurada (la misma instancia que está en la flota).
@@ -367,21 +367,21 @@ class Mision(ABC):
         return mision
 
     @property
-    def cantidad_personas(self) -> int | None:
+    def cantidad_personas(self):
         """Por defecto una misión no traslada personas (solo la evacuación lo hace)."""
         return None
 
     # ── Lo que cada tipo de misión define ──────────────────────
 
     @abstractmethod
-    def verificar_vehiculo(self, vehiculo: Vehiculo) -> None:
+    def verificar_vehiculo(self, vehiculo: Vehiculo):
         """Doble despacho: el vehículo decide si sirve (o lanza VehiculoIncompatible)."""
 
     @abstractmethod
-    def verificar_equipamiento(self, unidad: Unidad) -> None:
+    def verificar_equipamiento(self, unidad: Unidad):
         """Lanza EquipamientoInsuficiente si falta un elemento operativo requerido."""
 
-    def verificar_personal(self, personal: tuple) -> None:
+    def verificar_personal(self, personal: tuple):
         if not existe_distribucion(self.puestos, personal):
             nombres_de_puestos = []
             for competencia in self.puestos:
@@ -389,25 +389,25 @@ class Mision(ABC):
             raise PersonalInsuficiente(
                 f"No hay personas distintas que cubran: {', '.join(nombres_de_puestos)}")
 
-    def verificar_situacion(self, situacion: TipoSituacion) -> None:
+    def verificar_situacion(self, situacion: TipoSituacion):
         if situacion not in self.situaciones_admitidas:
             raise MisionIncompatible(
                 f"Una misión de {self.tipo.value} no está contemplada para {situacion.value}")
 
-    def _exigir_equipo(self, unidad: Unidad, categoria: CategoriaEquipo) -> None:
+    def _exigir_equipo(self, unidad: Unidad, categoria: CategoriaEquipo):
         """Privado: lo usan las misiones que piden un equipo."""
         if not unidad.tiene_equipo_operativo(categoria):
             raise EquipamientoInsuficiente(f"Falta un {categoria.value} operativo")
 
     # ── Operaciones del operador (§2.2) ────────────────────────
 
-    def asignar(self, unidad: Unidad) -> None:
+    def asignar(self, unidad: Unidad):
         estado_siguiente = self._estado.asignar()   # lanza si el estado no lo admite
         unidad.comprometer(self)                    # verifica todo; si falla no cambió nada
         self._asignacion = _ConUnidad(unidad)
         self._estado = estado_siguiente
 
-    def reasignar(self, unidad_nueva: Unidad) -> None:
+    def reasignar(self, unidad_nueva: Unidad):
         estado_siguiente = self._estado.reasignar()
         asignacion_anterior = self._asignacion
         unidad_nueva.comprometer(self)              # si falla, la anterior sigue asignada y reservada
@@ -415,7 +415,7 @@ class Mision(ABC):
         self._asignacion = _ConUnidad(unidad_nueva)
         self._estado = estado_siguiente
 
-    def cancelar(self) -> None:
+    def cancelar(self):
         estado_siguiente = self._estado.cancelar()
         self._asignacion.liberar(self._id)          # sin unidad: no hace nada (Null Object)
         self._asignacion = _SinUnidad()
@@ -423,7 +423,7 @@ class Mision(ABC):
 
     # ── Operaciones del jefe de la unidad (§2.3) ───────────────
 
-    def rechazar(self, jefe_id: str, justificacion: str) -> None:
+    def rechazar(self, jefe_id: str, justificacion: str):
         estado_siguiente = self._estado.rechazar()
         self._asignacion.exigir_jefe(jefe_id)
         if not hay_texto(justificacion):
@@ -432,18 +432,18 @@ class Mision(ABC):
         self._asignacion = _SinUnidad()
         self._estado = estado_siguiente
 
-    def iniciar(self, jefe_id: str) -> None:
+    def iniciar(self, jefe_id: str):
         estado_siguiente = self._estado.iniciar()
         self._asignacion.exigir_jefe(jefe_id)
         self._estado = estado_siguiente
 
-    def registrar_novedad(self, jefe_id: str, texto: str, fecha_hora: datetime) -> None:
+    def registrar_novedad(self, jefe_id: str, texto: str, fecha_hora: datetime):
         self._estado.permitir_novedad()
         self._asignacion.exigir_jefe(jefe_id)
         novedad = Novedad(jefe_id, texto, fecha_hora)  # valida antes de tocar la lista
         self._novedades.append(novedad)
 
-    def finalizar(self, jefe_id: str, resultado: ResultadoMision, tareas: str, fecha_hora: datetime) -> None:
+    def finalizar(self, jefe_id: str, resultado: ResultadoMision, tareas: str, fecha_hora: datetime):
         estado_siguiente = self._estado.finalizar()
         self._asignacion.exigir_jefe(jefe_id)
         resultado_final = Resultado(resultado, tareas, fecha_hora)  # se valida antes de liberar la unidad
@@ -453,27 +453,27 @@ class Mision(ABC):
 
     # ── Para la emergencia ─────────────────────────────────────
 
-    def verificar_concluida(self) -> None:
+    def verificar_concluida(self):
         self._estado.verificar_concluida()
 
-    def es_exitosa(self) -> bool:
+    def es_exitosa(self):
         return self._estado.es_exitosa(self._resultado)
 
     # ── Lectura ────────────────────────────────────────────────
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def estado(self) -> EstadoMision:
+    def estado(self):
         return self._estado.nombre
 
     @property
-    def unidad_id(self) -> str | None:
+    def unidad_id(self):
         return self._asignacion.unidad_id
 
-    def vista(self) -> VistaMision:
+    def vista(self):
         return VistaMision(self._id, self.tipo, self._objetivo, self.estado, self.unidad_id,
                            tuple(self._novedades), self._resultado, self.cantidad_personas)
 
@@ -487,24 +487,24 @@ class Evacuacion(Mision):
     situaciones_admitidas = (TipoSituacion.INUNDACION, TipoSituacion.INCENDIO)
     puestos = (Competencia.CONDUCCION, Competencia.EVACUACION)
 
-    def __init__(self, objetivo: str, cantidad_personas: int, mision_id: str | None = None) -> None:
+    def __init__(self, objetivo: str, cantidad_personas: int, mision_id: str | None = None):
         if not es_entero_positivo(cantidad_personas):
             raise MisionInvalida("La cantidad de personas a evacuar debe ser un entero positivo")
         super().__init__(objetivo, mision_id)
         self._cantidad_personas = cantidad_personas
 
     @classmethod
-    def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None) -> Mision:
+    def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None):
         return cls(objetivo, cantidad_personas, mision_id)
 
     @property
-    def cantidad_personas(self) -> int:
+    def cantidad_personas(self):
         return self._cantidad_personas
 
-    def verificar_vehiculo(self, vehiculo: Vehiculo) -> None:
+    def verificar_vehiculo(self, vehiculo: Vehiculo):
         vehiculo.verificar_evacuacion(self._cantidad_personas)
 
-    def verificar_equipamiento(self, unidad: Unidad) -> None:
+    def verificar_equipamiento(self, unidad: Unidad):
         pass  # las evacuaciones no requieren equipamiento especializado (§5.5)
 
 
@@ -515,10 +515,10 @@ class Rescate(Mision):
     situaciones_admitidas = (TipoSituacion.INUNDACION, TipoSituacion.INCENDIO, TipoSituacion.ACCIDENTE_VIAL)
     puestos = (Competencia.CONDUCCION, Competencia.RESCATE, Competencia.RESCATE)
 
-    def verificar_vehiculo(self, vehiculo: Vehiculo) -> None:
+    def verificar_vehiculo(self, vehiculo: Vehiculo):
         vehiculo.verificar_rescate()
 
-    def verificar_equipamiento(self, unidad: Unidad) -> None:
+    def verificar_equipamiento(self, unidad: Unidad):
         self._exigir_equipo(unidad, CategoriaEquipo.EQUIPO_DE_RESCATE)
 
 
@@ -529,8 +529,8 @@ class AsistenciaSanitaria(Mision):
     situaciones_admitidas = (TipoSituacion.INUNDACION, TipoSituacion.INCENDIO, TipoSituacion.ACCIDENTE_VIAL)
     puestos = (Competencia.CONDUCCION, Competencia.PRIMEROS_AUXILIOS)
 
-    def verificar_vehiculo(self, vehiculo: Vehiculo) -> None:
+    def verificar_vehiculo(self, vehiculo: Vehiculo):
         vehiculo.verificar_asistencia()
 
-    def verificar_equipamiento(self, unidad: Unidad) -> None:
+    def verificar_equipamiento(self, unidad: Unidad):
         self._exigir_equipo(unidad, CategoriaEquipo.EQUIPO_SANITARIO)

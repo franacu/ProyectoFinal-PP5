@@ -6,24 +6,24 @@ from dominio.aviso import Aviso, EstadoAviso
 
 
 class RepositorioAvisos(Protocol):
-    def guardar(self, aviso: Aviso) -> None: ...
+    def guardar(self, aviso: Aviso): ...
 
-    def obtener(self, aviso_id: str) -> Aviso | None: ...
+    def obtener(self, aviso_id: str): ...
 
-    def listar(self, estado: EstadoAviso | None = None) -> list: ...
+    def listar(self, estado: EstadoAviso | None = None): ...
 
 
 class RepositorioAvisosEnMemoria:
-    def __init__(self) -> None:
+    def __init__(self):
         self._avisos: dict = {}
 
-    def guardar(self, aviso: Aviso) -> None:
+    def guardar(self, aviso: Aviso):
         self._avisos[aviso.id] = aviso
 
-    def obtener(self, aviso_id: str) -> Aviso | None:
+    def obtener(self, aviso_id: str):
         return self._avisos.get(aviso_id)
 
-    def listar(self, estado: EstadoAviso | None = None) -> list:
+    def listar(self, estado: EstadoAviso | None = None):
         """Los avisos (todos, o solo los del estado pedido), del más antiguo al más nuevo."""
         avisos = []
         for aviso in self._avisos.values():

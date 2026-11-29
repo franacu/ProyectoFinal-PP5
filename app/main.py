@@ -35,20 +35,20 @@ class Repositorios:
     """Los tres repositorios que necesita la aplicación (en memoria o en MongoDB)."""
 
     def __init__(self, avisos: RepositorioAvisos, emergencias: RepositorioEmergencias,
-                 flota: RepositorioFlota) -> None:
+                 flota: RepositorioFlota):
         self.avisos = avisos
         self.emergencias = emergencias
         self.flota = flota
 
     @staticmethod
-    def en_memoria() -> "Repositorios":
+    def en_memoria():
         return Repositorios(RepositorioAvisosEnMemoria(), RepositorioEmergenciasEnMemoria(),
                             RepositorioFlotaEnMemoria())
 
 
-def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = reloj_del_sistema) -> FastAPI:
+def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = reloj_del_sistema):
 
-    def _instalar_servicios(aplicacion: FastAPI, repos: Repositorios) -> None:
+    def _instalar_servicios(aplicacion: FastAPI, repos: Repositorios):
         """Privada: crea los servicios una sola vez y los deja en app.state."""
         aplicacion.state.servicio_avisos = ServicioAvisos(repos.avisos, repos.emergencias, reloj)
         aplicacion.state.servicio_emergencias = ServicioEmergencias(repos.emergencias, repos.flota, reloj)
@@ -91,16 +91,16 @@ def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = re
 _INTERFAZ = Path(__file__).resolve().parent.parent / "interfaz"   # privado: la interfaz gráfica
 
 
-def ir_a_la_interfaz() -> RedirectResponse:
+def ir_a_la_interfaz():
     """La raíz del sitio lleva a la interfaz gráfica."""
     return RedirectResponse("/app/")
 
 
-def estado_del_servicio() -> dict:
+def estado_del_servicio():
     return {"servicio": "crce", "estado": "en línea", "documentacion": "/docs", "interfaz": "/app/"}
 
 
-def configuracion_publica() -> dict:
+def configuracion_publica():
     """Lo que la interfaz necesita para iniciar sesión en Keycloak. No incluye secretos."""
     return {"keycloak_url": configuracion.keycloak_url_publica, "realm": configuracion.keycloak_realm,
             "client_id": configuracion.keycloak_client_id}

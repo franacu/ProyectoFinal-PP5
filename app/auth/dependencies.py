@@ -17,7 +17,7 @@ from app.auth.usuario import Perfil, SinPerfil, Usuario
 _bearer = HTTPBearer(auto_error=False)
 
 
-def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> Usuario:
+def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(_bearer)):
     if credenciales is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Falta el token", headers={"WWW-Authenticate": "Bearer"})
     try:
@@ -43,7 +43,7 @@ def requiere(*perfiles: Perfil):
         nombres_de_perfiles.append(perfil.value)
     permitidos = ", ".join(nombres_de_perfiles)
 
-    def verificar(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
+    def verificar(usuario: Usuario = Depends(usuario_actual)):
         if not usuario.tiene_alguno_de(perfiles):
             raise HTTPException(status.HTTP_403_FORBIDDEN,
                                 f"Operación permitida solo para: {permitidos} (perfil actual: {usuario.perfil.value})")

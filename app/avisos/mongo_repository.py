@@ -10,19 +10,19 @@ from dominio.aviso import Aviso, EstadoAviso
 
 
 class RepositorioAvisosMongo:
-    def __init__(self, base: Database) -> None:
+    def __init__(self, base: Database):
         self._coleccion = base["avisos"]
 
-    def guardar(self, aviso: Aviso) -> None:
+    def guardar(self, aviso: Aviso):
         self._coleccion.replace_one({"_id": aviso.id}, a_documento(aviso), upsert=True)
 
-    def obtener(self, aviso_id: str) -> Aviso | None:
+    def obtener(self, aviso_id: str):
         documento = self._coleccion.find_one({"_id": aviso_id})
         if documento is None:
             return None
         return desde_documento(documento)
 
-    def listar(self, estado: EstadoAviso | None = None) -> list:
+    def listar(self, estado: EstadoAviso | None = None):
         filtro = {}                                   # sin filtro: todos los avisos
         if estado is not None:
             filtro = {"estado": estado.value}

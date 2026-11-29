@@ -9,7 +9,7 @@ Las misiones salen de la emergencia como VistaMision (foto de solo lectura): nad
 puede saltearse la emergencia llamando a mision.cancelar() desde afuera.
 """
 
-from __future__ import annotations  # permite nombrar una clase antes de definirla (p. ej. "-> _Estado")
+from __future__ import annotations  # permite usar en las anotaciones una clase definida más abajo
 
 import uuid
 from abc import ABC, abstractmethod
@@ -40,21 +40,21 @@ class _Estado(ABC):
     nombre: EstadoEmergencia
 
     @abstractmethod
-    def permitir_modificaciones(self) -> None:
+    def permitir_modificaciones(self):
         """No hace nada si está abierta; si no, lanza EmergenciaCerrada."""
 
     @abstractmethod
-    def cerrar(self, misiones: list) -> _Estado:
+    def cerrar(self, misiones: list):
         """Devuelve el estado siguiente o lanza el motivo por el que no puede cerrarse."""
 
 
 class _Abierta(_Estado):
     nombre = EstadoEmergencia.ABIERTA
 
-    def permitir_modificaciones(self) -> None:
+    def permitir_modificaciones(self):
         pass
 
-    def cerrar(self, misiones: list) -> _Estado:
+    def cerrar(self, misiones: list):
         # 1. Ninguna misión puede seguir pendiente, asignada o en ejecución.
         for mision in misiones:
             mision.verificar_concluida()
@@ -71,10 +71,10 @@ class _Abierta(_Estado):
 class _Cerrada(_Estado):
     nombre = EstadoEmergencia.CERRADA
 
-    def permitir_modificaciones(self) -> None:
+    def permitir_modificaciones(self):
         raise EmergenciaCerrada("Una emergencia cerrada no admite misiones ni modificaciones operativas")
 
-    def cerrar(self, misiones: list) -> _Estado:
+    def cerrar(self, misiones: list):
         raise EmergenciaCerrada("La emergencia ya está cerrada")
 
 
@@ -96,7 +96,7 @@ class Emergencia:
         creada_en: datetime,
         operador_id: str,
         emergencia_id: str | None = None,
-    ) -> None:
+    ):
         if not hay_texto(aviso_id) or not hay_texto(reportante_id) or ubicacion is None:
             raise AceptacionInvalida("La emergencia necesita aviso de origen, reportante y ubicación")
         if not TipoSituacion.contiene(tipo) or not Gravedad.contiene(gravedad):
@@ -135,7 +135,7 @@ class Emergencia:
         estado: EstadoEmergencia,
         registros: tuple,
         misiones: tuple = (),
-    ) -> Emergencia:
+    ):
         """Reconstruye una emergencia guardada. Recibe solo objetos del dominio.
 
         Cómo se lee la base (versión del documento, nombres de campos) lo resuelve
@@ -156,7 +156,7 @@ class Emergencia:
 
     # ── Misiones: operador (§2.2) ──────────────────────────────
 
-    def crear_mision(self, mision: Mision, operador_id: str, fecha_hora: datetime) -> None:
+    def crear_mision(self, mision: Mision, operador_id: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()        # 1. emergencia abierta
         mision.verificar_situacion(self._tipo)        # 2. la misión sirve para esta situación (§6.4)
         registro = Registro(operador_id, fecha_hora, Operacion.MISION_CREADA,
@@ -164,7 +164,7 @@ class Emergencia:
         self._misiones[mision.id] = mision
         self._registros.append(registro)
 
-    def asignar_mision(self, mision_id: str, unidad: Unidad, operador_id: str, fecha_hora: datetime) -> None:
+    def asignar_mision(self, mision_id: str, unidad: Unidad, operador_id: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()        # 1. emergencia abierta
         mision = self._buscar_mision(mision_id)
         registro = Registro(operador_id, fecha_hora, Operacion.MISION_ASIGNADA,
@@ -173,7 +173,7 @@ class Emergencia:
         self._registros.append(registro)
 
     def reasignar_mision(self, mision_id: str, unidad_nueva: Unidad, operador_id: str,
-                         fecha_hora: datetime) -> None:
+                         fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         unidad_anterior_id = mision.unidad_id
@@ -183,7 +183,7 @@ class Emergencia:
         mision.reasignar(unidad_nueva)
         self._registros.append(registro)
 
-    def cancelar_mision(self, mision_id: str, operador_id: str, fecha_hora: datetime) -> None:
+    def cancelar_mision(self, mision_id: str, operador_id: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         registro = Registro(operador_id, fecha_hora, Operacion.MISION_CANCELADA,
@@ -194,7 +194,7 @@ class Emergencia:
 
     # ── Misiones: jefe de unidad (§2.3) ────────────────────────
 
-    def rechazar_mision(self, mision_id: str, jefe_id: str, justificacion: str, fecha_hora: datetime) -> None:
+    def rechazar_mision(self, mision_id: str, jefe_id: str, justificacion: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         registro = Registro(jefe_id, fecha_hora, Operacion.MISION_RECHAZADA,
@@ -203,7 +203,7 @@ class Emergencia:
         mision.rechazar(jefe_id, justificacion)
         self._registros.append(registro)
 
-    def iniciar_mision(self, mision_id: str, jefe_id: str, fecha_hora: datetime) -> None:
+    def iniciar_mision(self, mision_id: str, jefe_id: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         registro = Registro(jefe_id, fecha_hora, Operacion.MISION_INICIADA,
@@ -211,7 +211,7 @@ class Emergencia:
         mision.iniciar(jefe_id)
         self._registros.append(registro)
 
-    def registrar_novedad(self, mision_id: str, jefe_id: str, texto: str, fecha_hora: datetime) -> None:
+    def registrar_novedad(self, mision_id: str, jefe_id: str, texto: str, fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         registro = Registro(jefe_id, fecha_hora, Operacion.MISION_NOVEDAD,
@@ -220,7 +220,7 @@ class Emergencia:
         self._registros.append(registro)
 
     def finalizar_mision(self, mision_id: str, jefe_id: str, resultado: ResultadoMision, tareas: str,
-                         fecha_hora: datetime) -> None:
+                         fecha_hora: datetime):
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         unidad_id = mision.unidad_id
@@ -232,7 +232,7 @@ class Emergencia:
 
     # ── Cierre: supervisor (§7.2) ──────────────────────────────
 
-    def cerrar(self, supervisor_id: str, fecha_hora: datetime) -> None:
+    def cerrar(self, supervisor_id: str, fecha_hora: datetime):
         estado_siguiente = self._estado.cerrar(list(self._misiones.values()))
         registro = Registro(supervisor_id, fecha_hora, Operacion.EMERGENCIA_CERRADA, recursos=[self._id])
         self._estado = estado_siguiente
@@ -241,41 +241,41 @@ class Emergencia:
     # ── Lectura ────────────────────────────────────────────────
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def aviso_id(self) -> str:
+    def aviso_id(self):
         return self._aviso_id
 
     @property
-    def reportante_id(self) -> str:
+    def reportante_id(self):
         return self._reportante_id
 
     @property
-    def ubicacion(self) -> Ubicacion:
+    def ubicacion(self):
         return self._ubicacion
 
     @property
-    def tipo(self) -> TipoSituacion:
+    def tipo(self):
         return self._tipo
 
     @property
-    def gravedad(self) -> Gravedad:
+    def gravedad(self):
         """Gravedad CONFIRMADA por el operador al aceptar el aviso."""
         return self._gravedad
 
     @property
-    def creada_en(self) -> datetime:
+    def creada_en(self):
         """Momento de aceptación del aviso (desempata la prioridad, §4)."""
         return self._creada_en
 
     @property
-    def estado(self) -> EstadoEmergencia:
+    def estado(self):
         return self._estado.nombre
 
     @property
-    def misiones(self) -> tuple:
+    def misiones(self):
         """Fotos de solo lectura de las misiones (no las misiones mismas)."""
         vistas = []
         for mision in self._misiones.values():
@@ -283,22 +283,22 @@ class Emergencia:
         return tuple(vistas)
 
     @property
-    def registros(self) -> tuple:
+    def registros(self):
         return tuple(self._registros)
 
     @property
-    def clave_de_prioridad(self) -> tuple:
+    def clave_de_prioridad(self):
         """Menor clave = más urgente: gravedad Alta primero y, a igual gravedad, la más antigua."""
         return (-self._gravedad.value, self._creada_en)
 
-    def _buscar_mision(self, mision_id: str) -> Mision:
+    def _buscar_mision(self, mision_id: str):
         """Privado."""
         if mision_id not in self._misiones:
             raise NoEncontrado(f"La emergencia no tiene la misión {mision_id}")
         return self._misiones[mision_id]
 
 
-def abiertas_por_prioridad(emergencias) -> tuple:
+def abiertas_por_prioridad(emergencias):
     """Emergencias abiertas ordenadas Alta, Media, Baja y, dentro de cada nivel, por aceptación (PV03)."""
     abiertas = []
     for emergencia in emergencias:
@@ -307,6 +307,6 @@ def abiertas_por_prioridad(emergencias) -> tuple:
     return tuple(sorted(abiertas, key=_prioridad_de))
 
 
-def _prioridad_de(emergencia: Emergencia) -> tuple:
+def _prioridad_de(emergencia: Emergencia):
     """Privada: criterio de orden que usa sorted()."""
     return emergencia.clave_de_prioridad

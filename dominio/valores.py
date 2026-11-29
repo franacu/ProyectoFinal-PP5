@@ -7,14 +7,14 @@ sin importarse entre sí.
 from dominio.errores import DatoDeAvisoInvalido
 
 
-def hay_texto(valor) -> bool:
+def hay_texto(valor):
     """Verdadero si hay texto con contenido. Rechaza None, "" y un texto con solo espacios."""
     if not valor:
         return False
     return not valor.isspace()
 
 
-def es_entero_positivo(valor) -> bool:
+def es_entero_positivo(valor):
     """Verdadero para 1, 2, 3... Rechaza 0, negativos, decimales, textos, None, True y False."""
     if valor is None or valor is True or valor is False:
         return False
@@ -29,16 +29,16 @@ def es_entero_positivo(valor) -> bool:
 class Ubicacion:
     """Objeto valor: se valida al crearse y después no cambia (solo tiene propiedades de lectura)."""
 
-    def __init__(self, direccion: str, localidad: str) -> None:
+    def __init__(self, direccion: str, localidad: str):
         if not hay_texto(direccion) or not hay_texto(localidad):
             raise DatoDeAvisoInvalido("La ubicación necesita dirección y localidad")
         self._direccion = direccion
         self._localidad = localidad
 
     @property
-    def direccion(self) -> str:
+    def direccion(self):
         return self._direccion
 
     @property
-    def localidad(self) -> str:
+    def localidad(self):
         return self._localidad

@@ -12,10 +12,10 @@ from app.config import configuracion
 
 
 class VerificadorKeycloak:
-    def __init__(self) -> None:
+    def __init__(self):
         self._jwks: PyJWKClient | None = None
 
-    def verificar(self, token: str) -> dict:
+    def verificar(self, token: str):
         clave = self._cliente_jwks().get_signing_key_from_jwt(token)
         datos = jwt.decode(token, clave.key, algorithms=["RS256"],
                            options={"verify_aud": False, "verify_iss": False})
@@ -24,7 +24,7 @@ class VerificadorKeycloak:
             raise jwt.InvalidTokenError("El token no pertenece al realm esperado")
         return datos
 
-    def _cliente_jwks(self) -> PyJWKClient:
+    def _cliente_jwks(self):
         """Privado: el cliente de claves públicas se crea la primera vez que se lo necesita."""
         if self._jwks is None:
             base = configuracion.keycloak_url.rstrip("/")

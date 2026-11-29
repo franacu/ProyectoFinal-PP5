@@ -41,17 +41,17 @@ VERSION_ESQUEMA = 1
 _MIGRACIONES: dict = {}
 
 
-def _nota_a_documento(nota: Nota) -> dict:
+def _nota_a_documento(nota: Nota):
     """Privada."""
     return {"autor_id": nota.autor_id, "texto": nota.texto, "fecha_hora": nota.fecha_hora}
 
 
-def _nota_desde_documento(documento: Mapping) -> Nota:
+def _nota_desde_documento(documento: Mapping):
     """Privada."""
     return Nota(documento["autor_id"], documento["texto"], fecha_desde_documento(documento["fecha_hora"]))
 
 
-def _descarte_a_documento(descarte: Descarte | None) -> dict | None:
+def _descarte_a_documento(descarte: Descarte | None):
     """Privada."""
     if descarte is None:
         return None
@@ -59,7 +59,7 @@ def _descarte_a_documento(descarte: Descarte | None) -> dict | None:
             "fecha_hora": descarte.fecha_hora}
 
 
-def _descarte_desde_documento(documento: Mapping | None) -> Descarte | None:
+def _descarte_desde_documento(documento: Mapping | None):
     """Privada."""
     if documento is None:
         return None
@@ -67,7 +67,7 @@ def _descarte_desde_documento(documento: Mapping | None) -> Descarte | None:
                     fecha_desde_documento(documento["fecha_hora"]))
 
 
-def a_documento(aviso: Aviso) -> dict:
+def a_documento(aviso: Aviso):
     return {
         "_id": aviso.id,
         "version": VERSION_ESQUEMA,
@@ -84,7 +84,7 @@ def a_documento(aviso: Aviso) -> dict:
     }
 
 
-def desde_documento(documento: Mapping) -> Aviso:
+def desde_documento(documento: Mapping):
     documento = migrar(documento, VERSION_ESQUEMA, _MIGRACIONES, "avisos")
     notas = [_nota_desde_documento(nota) for nota in documento.get("notas", [])]
     registros = [registro_desde_documento(registro) for registro in documento.get("registros", [])]

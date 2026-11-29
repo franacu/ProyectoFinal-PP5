@@ -18,7 +18,7 @@ from dominio.vehiculos import Vehiculo
 class BaseOperativa:
     """Lugar físico donde tienen asiento las unidades (§5.1). Se valida al crearse y no cambia."""
 
-    def __init__(self, base_id: str, nombre: str, ubicacion: Ubicacion) -> None:
+    def __init__(self, base_id: str, nombre: str, ubicacion: Ubicacion):
         if not hay_texto(base_id) or not hay_texto(nombre) or ubicacion is None:
             raise RecursoInvalido("La base necesita identificación, nombre y ubicación")
         self._id = base_id
@@ -26,25 +26,25 @@ class BaseOperativa:
         self._ubicacion = ubicacion
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def nombre(self) -> str:
+    def nombre(self):
         return self._nombre
 
     @property
-    def ubicacion(self) -> Ubicacion:
+    def ubicacion(self):
         return self._ubicacion
 
 
 class Flota:
-    def __init__(self) -> None:
+    def __init__(self):
         self._bases = {}   # clave: id de la base
         self._unidades = {}       # clave: id de la unidad
 
     @classmethod
-    def restaurar(cls, bases: tuple, unidades: tuple) -> "Flota":
+    def restaurar(cls, bases: tuple, unidades: tuple):
         """Reconstruye la flota guardada verificando otra vez la unicidad de recursos (§5.2)."""
         flota = cls()
         for base in bases:
@@ -65,19 +65,19 @@ class Flota:
     # ── Consulta ───────────────────────────────────────────────
 
     @property
-    def bases(self) -> tuple:
+    def bases(self):
         return tuple(self._bases.values())
 
     @property
-    def unidades(self) -> tuple:
+    def unidades(self):
         return tuple(self._unidades.values())
 
-    def unidad(self, unidad_id: str) -> Unidad:
+    def unidad(self, unidad_id: str):
         if unidad_id not in self._unidades:
             raise NoEncontrado(f"No existe la unidad {unidad_id}")
         return self._unidades[unidad_id]
 
-    def unidades_de(self, base_id: str) -> tuple:
+    def unidades_de(self, base_id: str):
         unidades_de_la_base = []
         for unidad in self._unidades.values():
             if unidad.base_id == base_id:
@@ -86,12 +86,12 @@ class Flota:
 
     # ── Altas ──────────────────────────────────────────────────
 
-    def registrar_base(self, base: BaseOperativa) -> None:
+    def registrar_base(self, base: BaseOperativa):
         if base.id in self._bases:
             raise RecursoDuplicado(f"Ya existe la base {base.id}")
         self._bases[base.id] = base
 
-    def incorporar_unidad(self, unidad: Unidad, actor_id: str, fecha_hora: datetime) -> None:
+    def incorporar_unidad(self, unidad: Unidad, actor_id: str, fecha_hora: datetime):
         if unidad.base_id not in self._bases:
             raise NoEncontrado(f"No existe la base {unidad.base_id}")
         if unidad.id in self._unidades:
@@ -106,17 +106,17 @@ class Flota:
 
     # ── Cambios que necesitan mirar a las demás unidades ───────
 
-    def incorporar_personal(self, unidad_id: str, persona: Persona, actor_id: str, fecha_hora: datetime) -> None:
+    def incorporar_personal(self, unidad_id: str, persona: Persona, actor_id: str, fecha_hora: datetime):
         unidad = self.unidad(unidad_id)
         self._exigir_persona_libre(persona.id, unidad_id)
         unidad.incorporar_personal(persona, actor_id, fecha_hora)
 
-    def cambiar_vehiculo(self, unidad_id: str, vehiculo: Vehiculo, actor_id: str, fecha_hora: datetime) -> None:
+    def cambiar_vehiculo(self, unidad_id: str, vehiculo: Vehiculo, actor_id: str, fecha_hora: datetime):
         unidad = self.unidad(unidad_id)
         self._exigir_vehiculo_libre(vehiculo.id, unidad_id)
         unidad.cambiar_vehiculo(vehiculo, actor_id, fecha_hora)
 
-    def incorporar_equipo(self, unidad_id: str, equipo: Equipo, actor_id: str, fecha_hora: datetime) -> None:
+    def incorporar_equipo(self, unidad_id: str, equipo: Equipo, actor_id: str, fecha_hora: datetime):
         unidad = self.unidad(unidad_id)
         self._exigir_equipo_libre(equipo.id, unidad_id)
         unidad.incorporar_equipo(equipo, actor_id, fecha_hora)
@@ -124,19 +124,19 @@ class Flota:
     # ── Unicidad entre unidades (§5.2) ─────────────────────────
     # `salvo_unidad_id`: la unidad que se está modificando no se compara consigo misma.
 
-    def _exigir_persona_libre(self, persona_id: str, salvo_unidad_id: str | None) -> None:
+    def _exigir_persona_libre(self, persona_id: str, salvo_unidad_id: str | None):
         """Privado: lanza RecursoDuplicado si la persona ya integra OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.tiene_persona(persona_id):
                 raise RecursoDuplicado(f"{persona_id} ya integra la unidad {unidad.id}")
 
-    def _exigir_vehiculo_libre(self, vehiculo_id: str, salvo_unidad_id: str | None) -> None:
+    def _exigir_vehiculo_libre(self, vehiculo_id: str, salvo_unidad_id: str | None):
         """Privado: lanza RecursoDuplicado si el vehículo ya está en OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.usa_vehiculo(vehiculo_id):
                 raise RecursoDuplicado(f"El vehículo {vehiculo_id} ya está en la unidad {unidad.id}")
 
-    def _exigir_equipo_libre(self, equipo_id: str, salvo_unidad_id: str | None) -> None:
+    def _exigir_equipo_libre(self, equipo_id: str, salvo_unidad_id: str | None):
         """Privado: lanza RecursoDuplicado si el equipo ya está en OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.tiene_equipo(equipo_id):

@@ -37,18 +37,18 @@ from dominio.catalogos import Gravedad, ResultadoMision, TipoMision, TipoSituaci
 from dominio.emergencia import Emergencia, EstadoEmergencia
 from dominio.errores import NoEncontrado
 from dominio.fabricas import CLASE_DE_MISION
-from dominio.mision import EstadoMision, Mision, Novedad, Resultado, VistaMision
+from dominio.mision import EstadoMision, Novedad, Resultado, VistaMision
 
 VERSION_ESQUEMA = 3
 
 
-def _de_v1_a_v2(documento: dict) -> dict:
+def _de_v1_a_v2(documento: dict):
     """Privada: la versión 1 no tenía misiones."""
     documento["misiones"] = []
     return documento
 
 
-def _de_v2_a_v3(documento: dict) -> dict:
+def _de_v2_a_v3(documento: dict):
     """Privada: la versión 2 guardaba la cantidad de personas dentro de "datos_del_tipo"."""
     misiones_migradas = []
     for mision in documento["misiones"]:
@@ -63,17 +63,17 @@ def _de_v2_a_v3(documento: dict) -> dict:
 _MIGRACIONES = {1: _de_v1_a_v2, 2: _de_v2_a_v3}  # privado: versión de origen → función que la migra
 
 
-def _novedad_a_documento(novedad: Novedad) -> dict:
+def _novedad_a_documento(novedad: Novedad):
     """Privada."""
     return {"jefe_id": novedad.jefe_id, "texto": novedad.texto, "fecha_hora": novedad.fecha_hora}
 
 
-def _novedad_desde_documento(documento: Mapping) -> Novedad:
+def _novedad_desde_documento(documento: Mapping):
     """Privada."""
     return Novedad(documento["jefe_id"], documento["texto"], fecha_desde_documento(documento["fecha_hora"]))
 
 
-def _resultado_a_documento(resultado: Resultado | None) -> dict | None:
+def _resultado_a_documento(resultado: Resultado | None):
     """Privada."""
     if resultado is None:
         return None
@@ -81,7 +81,7 @@ def _resultado_a_documento(resultado: Resultado | None) -> dict | None:
             "fecha_hora": resultado.fecha_hora}
 
 
-def _resultado_desde_documento(documento: Mapping | None) -> Resultado | None:
+def _resultado_desde_documento(documento: Mapping | None):
     """Privada."""
     if documento is None:
         return None
@@ -89,7 +89,7 @@ def _resultado_desde_documento(documento: Mapping | None) -> Resultado | None:
                      fecha_desde_documento(documento["fecha_hora"]))
 
 
-def _mision_a_documento(mision: VistaMision) -> dict:
+def _mision_a_documento(mision: VistaMision):
     """Privada."""
     return {
         "_id": mision.id,
@@ -103,7 +103,7 @@ def _mision_a_documento(mision: VistaMision) -> dict:
     }
 
 
-def _mision_desde_documento(documento: Mapping, unidades: Mapping) -> Mision:
+def _mision_desde_documento(documento: Mapping, unidades: Mapping):
     """Privada. La unidad se toma de la flota ya cargada (el mismo objeto, no una copia)."""
     unidad = None
     unidad_id = documento.get("unidad_id")
@@ -124,7 +124,7 @@ def _mision_desde_documento(documento: Mapping, unidades: Mapping) -> Mision:
     )
 
 
-def a_documento(emergencia: Emergencia) -> dict:
+def a_documento(emergencia: Emergencia):
     return {
         "_id": emergencia.id,
         "version": VERSION_ESQUEMA,
@@ -140,7 +140,7 @@ def a_documento(emergencia: Emergencia) -> dict:
     }
 
 
-def desde_documento(documento: Mapping, unidades: Mapping | None = None) -> Emergencia:
+def desde_documento(documento: Mapping, unidades: Mapping | None = None):
     """`unidades`: las unidades de la flota cargada, por id (necesarias si hay misiones asignadas)."""
     if unidades is None:
         unidades = {}

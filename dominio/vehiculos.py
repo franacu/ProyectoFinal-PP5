@@ -18,7 +18,7 @@ class Vehiculo(ABC):
 
     categoria: CategoriaVehiculo  # cada subclase pone la suya
 
-    def __init__(self, vehiculo_id: str, condicion: CondicionOperativa = CondicionOperativa.OPERATIVO) -> None:
+    def __init__(self, vehiculo_id: str, condicion: CondicionOperativa = CondicionOperativa.OPERATIVO):
         if not hay_texto(vehiculo_id):
             raise RecursoInvalido("El vehículo necesita identificación")
         if not CondicionOperativa.contiene(condicion):
@@ -28,45 +28,45 @@ class Vehiculo(ABC):
 
     @classmethod
     def crear(cls, vehiculo_id: str, condicion: CondicionOperativa,
-              capacidad_evacuados: int | None) -> "Vehiculo":
+              capacidad_evacuados: int | None):
         """Crea un vehículo de esta clase. Por defecto la capacidad no se usa;
         TransportePersonas redefine este método porque sí la necesita."""
         return cls(vehiculo_id, condicion)
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def condicion(self) -> CondicionOperativa:
+    def condicion(self):
         return self._condicion
 
     @property
-    def capacidad_evacuados(self) -> int | None:
+    def capacidad_evacuados(self):
         """Por defecto un vehículo no tiene capacidad de evacuados (solo el transporte la tiene)."""
         return None
 
     @property
-    def operativo(self) -> bool:
+    def operativo(self):
         return self._condicion is CondicionOperativa.OPERATIVO
 
-    def con_condicion(self, condicion: CondicionOperativa) -> "Vehiculo":
+    def con_condicion(self, condicion: CondicionOperativa):
         """Devuelve un vehículo nuevo, de la misma clase, con otra condición. Este no cambia."""
         return self.crear(self._id, condicion, self.capacidad_evacuados)
 
-    def verificar_operativo(self) -> None:
+    def verificar_operativo(self):
         if not self.operativo:
             raise VehiculoIncompatible(f"El vehículo {self._id} está fuera de servicio")
 
     # ── Por defecto, rechaza todas las misiones ────────────────
 
-    def verificar_evacuacion(self, cantidad_personas: int) -> None:
+    def verificar_evacuacion(self, cantidad_personas: int):
         raise VehiculoIncompatible(f"Un vehículo de {self.categoria.value} no sirve para evacuar")
 
-    def verificar_rescate(self) -> None:
+    def verificar_rescate(self):
         raise VehiculoIncompatible(f"Un vehículo de {self.categoria.value} no sirve para rescatar")
 
-    def verificar_asistencia(self) -> None:
+    def verificar_asistencia(self):
         raise VehiculoIncompatible(f"Un vehículo de {self.categoria.value} no sirve para asistencia sanitaria")
 
 
@@ -76,7 +76,7 @@ class TransportePersonas(Vehiculo):
     categoria = CategoriaVehiculo.TRANSPORTE_DE_PERSONAS
 
     def __init__(self, vehiculo_id: str, capacidad_evacuados: int,
-                 condicion: CondicionOperativa = CondicionOperativa.OPERATIVO) -> None:
+                 condicion: CondicionOperativa = CondicionOperativa.OPERATIVO):
         if not es_entero_positivo(capacidad_evacuados):
             raise RecursoInvalido("La capacidad de evacuados debe ser un entero positivo")
         super().__init__(vehiculo_id, condicion)
@@ -84,14 +84,14 @@ class TransportePersonas(Vehiculo):
 
     @classmethod
     def crear(cls, vehiculo_id: str, condicion: CondicionOperativa,
-              capacidad_evacuados: int | None) -> "Vehiculo":
+              capacidad_evacuados: int | None):
         return cls(vehiculo_id, capacidad_evacuados, condicion)
 
     @property
-    def capacidad_evacuados(self) -> int:
+    def capacidad_evacuados(self):
         return self._capacidad_evacuados
 
-    def verificar_evacuacion(self, cantidad_personas: int) -> None:
+    def verificar_evacuacion(self, cantidad_personas: int):
         if cantidad_personas > self._capacidad_evacuados:
             raise VehiculoIncompatible(
                 f"Capacidad insuficiente: se necesitan {cantidad_personas} plazas "
@@ -101,12 +101,12 @@ class TransportePersonas(Vehiculo):
 class VehiculoRescate(Vehiculo):
     categoria = CategoriaVehiculo.VEHICULO_DE_RESCATE
 
-    def verificar_rescate(self) -> None:
+    def verificar_rescate(self):
         pass  # sirve para rescatar
 
 
 class Ambulancia(Vehiculo):
     categoria = CategoriaVehiculo.AMBULANCIA
 
-    def verificar_asistencia(self) -> None:
+    def verificar_asistencia(self):
         pass  # sirve para asistencia sanitaria

@@ -38,28 +38,28 @@ _MIGRACIONES_UNIDAD: dict = {}  # privado
 
 # ── Piezas ────────────────────────────────────────────────────
 
-def persona_a_documento(persona: Persona) -> dict:
+def persona_a_documento(persona: Persona):
     competencias = []
     for competencia in persona.competencias:
         competencias.append(competencia.value)
     return {"id": persona.id, "nombre": persona.nombre, "competencias": competencias}
 
 
-def persona_desde_documento(documento: Mapping) -> Persona:
+def persona_desde_documento(documento: Mapping):
     competencias = []
     for nombre_de_competencia in documento["competencias"]:
         competencias.append(Competencia(nombre_de_competencia))
     return Persona(documento["id"], documento["nombre"], competencias)
 
 
-def vehiculo_a_documento(vehiculo: Vehiculo) -> dict:
+def vehiculo_a_documento(vehiculo: Vehiculo):
     documento = {"id": vehiculo.id, "categoria": vehiculo.categoria.value, "condicion": vehiculo.condicion.value}
     if vehiculo.capacidad_evacuados is not None:       # solo el transporte de personas la tiene
         documento["capacidad_evacuados"] = vehiculo.capacidad_evacuados
     return documento
 
 
-def vehiculo_desde_documento(documento: Mapping) -> Vehiculo:
+def vehiculo_desde_documento(documento: Mapping):
     return crear_vehiculo(
         CategoriaVehiculo(documento["categoria"]),
         documento["id"],
@@ -68,29 +68,29 @@ def vehiculo_desde_documento(documento: Mapping) -> Vehiculo:
     )
 
 
-def equipo_a_documento(equipo: Equipo) -> dict:
+def equipo_a_documento(equipo: Equipo):
     return {"id": equipo.id, "categoria": equipo.categoria.value, "condicion": equipo.condicion.value}
 
 
-def equipo_desde_documento(documento: Mapping) -> Equipo:
+def equipo_desde_documento(documento: Mapping):
     return Equipo(documento["id"], CategoriaEquipo(documento["categoria"]), CondicionOperativa(documento["condicion"]))
 
 
 # ── Base operativa ────────────────────────────────────────────
 
-def base_a_documento(base: BaseOperativa) -> dict:
+def base_a_documento(base: BaseOperativa):
     return {"_id": base.id, "version": VERSION_BASE, "nombre": base.nombre,
             "ubicacion": ubicacion_a_documento(base.ubicacion)}
 
 
-def base_desde_documento(documento: Mapping) -> BaseOperativa:
+def base_desde_documento(documento: Mapping):
     documento = migrar(documento, VERSION_BASE, _MIGRACIONES_BASE, "bases")
     return BaseOperativa(documento["_id"], documento["nombre"], ubicacion_desde_documento(documento["ubicacion"]))
 
 
 # ── Unidad ────────────────────────────────────────────────────
 
-def unidad_a_documento(unidad: Unidad) -> dict:
+def unidad_a_documento(unidad: Unidad):
     personal_sin_el_jefe = []
     for persona in unidad.personal:
         if persona.id != unidad.jefe.id:                # el jefe se guarda aparte, en "jefe"
@@ -109,7 +109,7 @@ def unidad_a_documento(unidad: Unidad) -> dict:
     }
 
 
-def unidad_desde_documento(documento: Mapping) -> Unidad:
+def unidad_desde_documento(documento: Mapping):
     documento = migrar(documento, VERSION_UNIDAD, _MIGRACIONES_UNIDAD, "unidades")
     personal = [persona_desde_documento(persona) for persona in documento["personal"]]
     equipamiento = [equipo_desde_documento(equipo) for equipo in documento["equipamiento"]]

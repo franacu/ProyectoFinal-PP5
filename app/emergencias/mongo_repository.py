@@ -7,7 +7,7 @@ from dominio.emergencia import Emergencia
 from dominio.flota import Flota
 
 
-def _unidades_por_id(flota: Flota | None) -> dict:
+def _unidades_por_id(flota: Flota | None):
     """Privada: las unidades de la flota en un diccionario cuya clave es el id."""
     unidades = {}
     if flota is not None:
@@ -17,18 +17,18 @@ def _unidades_por_id(flota: Flota | None) -> dict:
 
 
 class RepositorioEmergenciasMongo:
-    def __init__(self, base: Database) -> None:
+    def __init__(self, base: Database):
         self._coleccion = base["emergencias"]
 
-    def guardar(self, emergencia: Emergencia) -> None:
+    def guardar(self, emergencia: Emergencia):
         self._coleccion.replace_one({"_id": emergencia.id}, a_documento(emergencia), upsert=True)
 
-    def obtener(self, emergencia_id: str, flota: Flota | None = None) -> Emergencia | None:
+    def obtener(self, emergencia_id: str, flota: Flota | None = None):
         documento = self._coleccion.find_one({"_id": emergencia_id})
         if documento is None:
             return None
         return desde_documento(documento, _unidades_por_id(flota))
 
-    def listar(self, flota: Flota | None = None) -> list:
+    def listar(self, flota: Flota | None = None):
         unidades = _unidades_por_id(flota)
         return [desde_documento(documento, unidades) for documento in self._coleccion.find()]

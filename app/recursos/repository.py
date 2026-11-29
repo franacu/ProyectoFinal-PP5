@@ -12,24 +12,24 @@ from dominio.unidad import Unidad
 
 
 class RepositorioFlota(Protocol):
-    def cargar(self) -> Flota: ...
+    def cargar(self): ...
 
-    def guardar_base(self, base: BaseOperativa) -> None: ...
+    def guardar_base(self, base: BaseOperativa): ...
 
-    def guardar_unidad(self, unidad: Unidad) -> None: ...
+    def guardar_unidad(self, unidad: Unidad): ...
 
 
 class RepositorioFlotaEnMemoria:
-    def __init__(self, flota: Flota | None = None) -> None:
+    def __init__(self, flota: Flota | None = None):
         if flota is None:
             flota = Flota()
         self._flota = flota
 
-    def cargar(self) -> Flota:
+    def cargar(self):
         return self._flota
 
-    def guardar_base(self, base: BaseOperativa) -> None:
+    def guardar_base(self, base: BaseOperativa):
         pass  # la flota en memoria ya la contiene
 
-    def guardar_unidad(self, unidad: Unidad) -> None:
+    def guardar_unidad(self, unidad: Unidad):
         pass

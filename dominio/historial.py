@@ -52,7 +52,7 @@ class Registro:
     """
 
     def __init__(self, actor_id: str, fecha_hora: datetime, operacion: Operacion,
-                 recursos: list | tuple, detalle: dict | None = None) -> None:
+                 recursos: list | tuple, detalle: dict | None = None):
         if not hay_texto(actor_id):
             raise RegistroInvalido("El registro necesita un actor")
         if fecha_hora is None:
@@ -72,26 +72,26 @@ class Registro:
         self._detalle = detalle_en_texto
 
     @property
-    def actor_id(self) -> str:
+    def actor_id(self):
         return self._actor_id
 
     @property
-    def fecha_hora(self) -> datetime:
+    def fecha_hora(self):
         return self._fecha_hora
 
     @property
-    def operacion(self) -> Operacion:
+    def operacion(self):
         return self._operacion
 
     @property
-    def recursos(self) -> tuple:
+    def recursos(self):
         return self._recursos
 
     @property
-    def detalle(self) -> dict:
+    def detalle(self):
         """Copia del detalle: modificarla no cambia el registro."""
         return dict(self._detalle)
 
-    def dato(self, clave: str) -> str | None:
+    def dato(self, clave: str):
         """Valor del detalle para una clave (p. ej. 'unidad_anterior'); None si no está."""
         return self._detalle.get(clave)

@@ -1,17 +1,16 @@
 """Conexión con MongoDB. Se abre al arrancar la aplicación y se cierra al apagarla."""
 
 from pymongo import MongoClient
-from pymongo.database import Database
 from pymongo.errors import PyMongoError
 
 from app.config import configuracion
 
 
 class ConexionMongo:
-    def __init__(self) -> None:
+    def __init__(self):
         self._client: MongoClient | None = None
 
-    def conectar(self) -> Database:
+    def conectar(self):
         # tz_aware: las fechas vuelven de Mongo con zona horaria (UTC), igual que se guardaron.
         self._client = MongoClient(configuracion.mongo_uri, serverSelectionTimeoutMS=3000, tz_aware=True)
         try:
@@ -23,7 +22,7 @@ class ConexionMongo:
             ) from error
         return self._client[configuracion.mongo_db]
 
-    def cerrar(self) -> None:
+    def cerrar(self):
         if self._client is not None:
             self._client.close()
             self._client = None

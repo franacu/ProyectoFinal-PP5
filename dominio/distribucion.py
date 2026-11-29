@@ -10,7 +10,7 @@ cubren [conducción, rescate, rescate]: Bruno conduce, Ana y Carla rescatan.
 
 
 
-def existe_distribucion(puestos: tuple, personas: tuple) -> bool:
+def existe_distribucion(puestos: tuple, personas: tuple):
     """Verdadero si cada puesto puede ocuparlo una persona distinta con esa competencia.
 
     Cómo piensa: toma el primer puesto y prueba con cada persona que sabe hacerlo.
@@ -30,6 +30,6 @@ def existe_distribucion(puestos: tuple, personas: tuple) -> bool:
     return False                         # nadie pudo cubrir el primer puesto
 
 
-def _sin_la_persona(personas: tuple, indice: int) -> tuple:
+def _sin_la_persona(personas: tuple, indice: int):
     """Privada: las mismas personas, sin la que está en la posición `indice`."""
     return personas[:indice] + personas[indice + 1:]

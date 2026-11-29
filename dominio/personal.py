@@ -11,7 +11,7 @@ class Persona:
     Se valida al crearse y después no cambia (solo tiene propiedades de lectura).
     """
 
-    def __init__(self, persona_id: str, nombre: str, competencias) -> None:
+    def __init__(self, persona_id: str, nombre: str, competencias):
         if not hay_texto(persona_id) or not hay_texto(nombre):
             raise RecursoInvalido("La persona necesita identificación y nombre")
         competencias = tuple(competencias)  # acepta lista o tupla y la guarda como tupla
@@ -25,16 +25,16 @@ class Persona:
         self._competencias = competencias
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def nombre(self) -> str:
+    def nombre(self):
         return self._nombre
 
     @property
-    def competencias(self) -> tuple:
+    def competencias(self):
         return self._competencias
 
-    def tiene(self, competencia: Competencia) -> bool:
+    def tiene(self, competencia: Competencia):
         return competencia in self._competencias

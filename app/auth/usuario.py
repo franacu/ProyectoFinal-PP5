@@ -25,20 +25,20 @@ class AccesoDenegado(Exception):
 class Usuario:
     """Quién hizo el pedido: su nombre de usuario en Keycloak y su único perfil."""
 
-    def __init__(self, usuario_id: str, perfil: Perfil) -> None:
+    def __init__(self, usuario_id: str, perfil: Perfil):
         self._id = usuario_id      # para un jefe, coincide con su id de persona
         self._perfil = perfil
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def perfil(self) -> Perfil:
+    def perfil(self):
         return self._perfil
 
     @staticmethod
-    def desde_token(datos: Mapping) -> "Usuario":
+    def desde_token(datos: Mapping):
         """Arma el usuario con los datos (claims) de un token ya verificado."""
         roles = datos.get("realm_access", {}).get("roles", [])
         perfiles_del_usuario = []
@@ -49,10 +49,10 @@ class Usuario:
             raise SinPerfil("El usuario debe tener exactamente uno de los cinco perfiles")
         return Usuario(datos["preferred_username"], perfiles_del_usuario[0])
 
-    def tiene_alguno_de(self, perfiles: tuple) -> bool:
+    def tiene_alguno_de(self, perfiles: tuple):
         return self._perfil in perfiles
 
-    def exigir_acceso_a(self, reportante_id: str) -> None:
+    def exigir_acceso_a(self, reportante_id: str):
         """Un reportante solo accede a lo suyo (PV01). Los demás perfiles ya pasaron el control de la ruta."""
         if self._perfil is Perfil.REPORTANTE and reportante_id != self._id:
             raise AccesoDenegado("Solo se pueden consultar los avisos propios")

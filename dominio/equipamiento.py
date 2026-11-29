@@ -9,7 +9,7 @@ class Equipo:
     """Un elemento de equipamiento. Se valida al crearse y después no cambia."""
 
     def __init__(self, equipo_id: str, categoria: CategoriaEquipo,
-                 condicion: CondicionOperativa = CondicionOperativa.OPERATIVO) -> None:
+                 condicion: CondicionOperativa = CondicionOperativa.OPERATIVO):
         if not hay_texto(equipo_id):
             raise RecursoInvalido("El equipo necesita identificación")
         if not CategoriaEquipo.contiene(categoria):
@@ -21,21 +21,21 @@ class Equipo:
         self._condicion = condicion
 
     @property
-    def id(self) -> str:
+    def id(self):
         return self._id
 
     @property
-    def categoria(self) -> CategoriaEquipo:
+    def categoria(self):
         return self._categoria
 
     @property
-    def condicion(self) -> CondicionOperativa:
+    def condicion(self):
         return self._condicion
 
     @property
-    def operativo(self) -> bool:
+    def operativo(self):
         return self._condicion is CondicionOperativa.OPERATIVO
 
-    def con_condicion(self, condicion: CondicionOperativa) -> "Equipo":
+    def con_condicion(self, condicion: CondicionOperativa):
         """Devuelve un equipo nuevo, igual a este pero con otra condición. Este no cambia."""
         return Equipo(self._id, self._categoria, condicion)

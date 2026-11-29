@@ -21,7 +21,7 @@ class EsquemaIncompatible(Exception):
     """El documento guardado no se puede leer con la versión actual del esquema."""
 
 
-def migrar(documento: Mapping, version_actual: int, migraciones: dict, coleccion: str) -> dict:
+def migrar(documento: Mapping, version_actual: int, migraciones: dict, coleccion: str):
     """Lleva un documento de su versión a la actual.
 
     `migraciones` es un diccionario: a cada versión n le corresponde la función que
@@ -44,22 +44,22 @@ def migrar(documento: Mapping, version_actual: int, migraciones: dict, coleccion
 
 # ── Conversores compartidos ──────────────────────────────────
 
-def fecha_desde_documento(valor: datetime) -> datetime:
+def fecha_desde_documento(valor: datetime):
     """Mongo guarda en UTC. Si el cliente devuelve la fecha sin zona, se le asigna UTC."""
     if valor.tzinfo is None:
         return valor.replace(tzinfo=UTC)
     return valor
 
 
-def ubicacion_a_documento(ubicacion: Ubicacion) -> dict:
+def ubicacion_a_documento(ubicacion: Ubicacion):
     return {"direccion": ubicacion.direccion, "localidad": ubicacion.localidad}
 
 
-def ubicacion_desde_documento(documento: Mapping) -> Ubicacion:
+def ubicacion_desde_documento(documento: Mapping):
     return Ubicacion(documento["direccion"], documento["localidad"])
 
 
-def registro_a_documento(registro: Registro) -> dict:
+def registro_a_documento(registro: Registro):
     return {
         "actor_id": registro.actor_id,
         "fecha_hora": registro.fecha_hora,
@@ -69,7 +69,7 @@ def registro_a_documento(registro: Registro) -> dict:
     }
 
 
-def registro_desde_documento(documento: Mapping) -> Registro:
+def registro_desde_documento(documento: Mapping):
     return Registro(
         documento["actor_id"],
         fecha_desde_documento(documento["fecha_hora"]),

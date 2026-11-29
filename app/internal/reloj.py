@@ -12,5 +12,5 @@ from datetime import UTC, datetime
 Reloj = Callable[[], datetime]
 
 
-def reloj_del_sistema() -> datetime:
+def reloj_del_sistema():
     return datetime.now(UTC)

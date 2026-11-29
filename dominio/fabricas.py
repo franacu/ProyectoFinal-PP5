@@ -10,8 +10,8 @@ pregunta "¿es una evacuación?" para decidir si pasa la cantidad de personas.
 
 from dominio.catalogos import CategoriaVehiculo, CondicionOperativa, TipoMision
 from dominio.errores import MisionInvalida, RecursoInvalido
-from dominio.mision import AsistenciaSanitaria, Evacuacion, Mision, Rescate
-from dominio.vehiculos import Ambulancia, TransportePersonas, Vehiculo, VehiculoRescate
+from dominio.mision import AsistenciaSanitaria, Evacuacion, Rescate
+from dominio.vehiculos import Ambulancia, TransportePersonas, VehiculoRescate
 
 CLASE_DE_VEHICULO = {
     CategoriaVehiculo.TRANSPORTE_DE_PERSONAS: TransportePersonas,
@@ -27,14 +27,14 @@ CLASE_DE_MISION = {
 
 
 def crear_vehiculo(categoria: CategoriaVehiculo, vehiculo_id: str, condicion: CondicionOperativa,
-                   capacidad_evacuados: int | None = None) -> Vehiculo:
+                   capacidad_evacuados: int | None = None):
     if categoria not in CLASE_DE_VEHICULO:
         raise RecursoInvalido(f"Categoría de vehículo desconocida: {categoria!r}")
     clase = CLASE_DE_VEHICULO[categoria]
     return clase.crear(vehiculo_id, condicion, capacidad_evacuados)
 
 
-def crear_mision(tipo: TipoMision, objetivo: str, cantidad_personas: int | None = None) -> Mision:
+def crear_mision(tipo: TipoMision, objetivo: str, cantidad_personas: int | None = None):
     if tipo not in CLASE_DE_MISION:
         raise MisionInvalida(f"Tipo de misión desconocido: {tipo!r}")
     clase = CLASE_DE_MISION[tipo]

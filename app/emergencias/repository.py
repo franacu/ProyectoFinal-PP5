@@ -12,24 +12,24 @@ from dominio.flota import Flota
 
 
 class RepositorioEmergencias(Protocol):
-    def guardar(self, emergencia: Emergencia) -> None: ...
+    def guardar(self, emergencia: Emergencia): ...
 
-    def obtener(self, emergencia_id: str, flota: Flota | None = None) -> Emergencia | None: ...
+    def obtener(self, emergencia_id: str, flota: Flota | None = None): ...
 
-    def listar(self, flota: Flota | None = None) -> list: ...
+    def listar(self, flota: Flota | None = None): ...
 
 
 class RepositorioEmergenciasEnMemoria:
     """En memoria las misiones ya apuntan a las unidades de la flota en memoria: `flota` no se usa."""
 
-    def __init__(self) -> None:
+    def __init__(self):
         self._emergencias: dict = {}
 
-    def guardar(self, emergencia: Emergencia) -> None:
+    def guardar(self, emergencia: Emergencia):
         self._emergencias[emergencia.id] = emergencia
 
-    def obtener(self, emergencia_id: str, flota: Flota | None = None) -> Emergencia | None:
+    def obtener(self, emergencia_id: str, flota: Flota | None = None):
         return self._emergencias.get(emergencia_id)
 
-    def listar(self, flota: Flota | None = None) -> list:
+    def listar(self, flota: Flota | None = None):
         return list(self._emergencias.values())

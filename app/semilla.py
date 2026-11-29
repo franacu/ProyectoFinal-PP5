@@ -40,7 +40,7 @@ UNIDADES = [
 RESPONSABLE = "recursos1"
 
 
-def cargar(flota: RepositorioFlota) -> list:
+def cargar(flota: RepositorioFlota):
     """Carga lo que falte y devuelve qué se cargó."""
     servicio = ServicioRecursos(flota, reloj_del_sistema)
     bases_existentes = []
@@ -61,7 +61,7 @@ def cargar(flota: RepositorioFlota) -> list:
     return cargado
 
 
-def _principal() -> None:
+def _principal():
     """Privada: punto de entrada por consola. Conecta con MongoDB según la configuración."""
     from app.internal.database import ConexionMongo
     from app.recursos.mongo_repository import RepositorioFlotaMongo
