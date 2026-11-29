@@ -1,4 +1,8 @@
-"""Configuración leída del entorno (o de un archivo .env en desarrollo)."""
+"""Configuración leída del entorno (o de un archivo .env en desarrollo).
+
+Es la misma clase que usa la cátedra en fastapi-evolucion (rama 08-autenticacion),
+con los nombres de este proyecto.
+"""
 
 import os
 from dataclasses import dataclass

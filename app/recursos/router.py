@@ -60,10 +60,10 @@ class Router:
     # ── Consultas ──────────────────────────────────────────────
 
     def bases(self, servicio: Servicio, usuario: Consulta) -> list[BaseDTO]:
-        return [BaseDTO.desde_dominio(b) for b in servicio.bases()]
+        return [BaseDTO.desde_dominio(base) for base in servicio.bases()]
 
     def unidades(self, servicio: Servicio, usuario: Consulta) -> list[UnidadDetalle]:
-        return [UnidadDetalle.desde_dominio(u) for u in servicio.unidades()]
+        return [UnidadDetalle.desde_dominio(unidad) for unidad in servicio.unidades()]
 
     def unidad(self, unidad_id: str, servicio: Servicio, usuario: Consulta) -> UnidadDetalle:
         return UnidadDetalle.desde_dominio(servicio.unidad(unidad_id))
@@ -76,7 +76,8 @@ class Router:
     def registrar_unidad(self, datos: UnidadCrear, servicio: Servicio, usuario: Responsable) -> UnidadDetalle:
         unidad = servicio.registrar_unidad(
             usuario.id, datos.id, datos.base_id, datos.jefe.a_dominio(), datos.vehiculo.a_dominio(),
-            tuple(p.a_dominio() for p in datos.personal), tuple(e.a_dominio() for e in datos.equipamiento))
+            tuple([persona.a_dominio() for persona in datos.personal]),
+            tuple([equipo.a_dominio() for equipo in datos.equipamiento]))
         return UnidadDetalle.desde_dominio(unidad)
 
     # ── Composición y condición ────────────────────────────────

@@ -18,8 +18,12 @@ class RepositorioAvisosMongo:
 
     def obtener(self, aviso_id: str) -> Aviso | None:
         documento = self._coleccion.find_one({"_id": aviso_id})
-        return None if documento is None else desde_documento(documento)
+        if documento is None:
+            return None
+        return desde_documento(documento)
 
     def listar(self, estado: EstadoAviso | None = None) -> list[Aviso]:
-        filtro = {} if estado is None else {"estado": estado.value}
-        return [desde_documento(d) for d in self._coleccion.find(filtro).sort("registrado_en", 1)]
+        filtro = {}                                   # sin filtro: todos los avisos
+        if estado is not None:
+            filtro = {"estado": estado.value}
+        return [desde_documento(documento) for documento in self._coleccion.find(filtro).sort("registrado_en", 1)]

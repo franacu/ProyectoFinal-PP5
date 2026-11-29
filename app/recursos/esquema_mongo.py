@@ -22,9 +22,9 @@ from app.internal.esquema import (
     ubicacion_a_documento,
     ubicacion_desde_documento,
 )
-from app.recursos.fabricas import CLASE_DE_VEHICULO, datos_propios_del_vehiculo
 from dominio.catalogos import CategoriaEquipo, CategoriaVehiculo, Competencia, CondicionOperativa, CondicionServicio
 from dominio.equipamiento import Equipo
+from dominio.fabricas import crear_vehiculo
 from dominio.flota import BaseOperativa
 from dominio.personal import Persona
 from dominio.unidad import Unidad
@@ -39,31 +39,41 @@ _MIGRACIONES_UNIDAD: dict = {}  # privado
 # ── Piezas ────────────────────────────────────────────────────
 
 def persona_a_documento(persona: Persona) -> dict:
-    return {"id": persona.id, "nombre": persona.nombre,
-            "competencias": sorted(c.value for c in persona.competencias)}
+    competencias = []
+    for competencia in persona.competencias:
+        competencias.append(competencia.value)
+    return {"id": persona.id, "nombre": persona.nombre, "competencias": competencias}
 
 
-def persona_desde_documento(d: Mapping) -> Persona:
-    return Persona(d["id"], d["nombre"], frozenset(Competencia(c) for c in d["competencias"]))
+def persona_desde_documento(documento: Mapping) -> Persona:
+    competencias = []
+    for nombre_de_competencia in documento["competencias"]:
+        competencias.append(Competencia(nombre_de_competencia))
+    return Persona(documento["id"], documento["nombre"], competencias)
 
 
 def vehiculo_a_documento(vehiculo: Vehiculo) -> dict:
-    return {"id": vehiculo.id, "categoria": vehiculo.categoria.value, "condicion": vehiculo.condicion.value,
-            **datos_propios_del_vehiculo(vehiculo)}
+    documento = {"id": vehiculo.id, "categoria": vehiculo.categoria.value, "condicion": vehiculo.condicion.value}
+    if vehiculo.capacidad_evacuados is not None:       # solo el transporte de personas la tiene
+        documento["capacidad_evacuados"] = vehiculo.capacidad_evacuados
+    return documento
 
 
-def vehiculo_desde_documento(d: Mapping) -> Vehiculo:
-    clase = CLASE_DE_VEHICULO[CategoriaVehiculo(d["categoria"])]
-    extra = {k: v for k, v in d.items() if k not in ("id", "categoria", "condicion")}
-    return clase(id=d["id"], condicion=CondicionOperativa(d["condicion"]), **extra)
+def vehiculo_desde_documento(documento: Mapping) -> Vehiculo:
+    return crear_vehiculo(
+        CategoriaVehiculo(documento["categoria"]),
+        documento["id"],
+        CondicionOperativa(documento["condicion"]),
+        documento.get("capacidad_evacuados"),           # None si el vehículo no la tiene
+    )
 
 
 def equipo_a_documento(equipo: Equipo) -> dict:
     return {"id": equipo.id, "categoria": equipo.categoria.value, "condicion": equipo.condicion.value}
 
 
-def equipo_desde_documento(d: Mapping) -> Equipo:
-    return Equipo(d["id"], CategoriaEquipo(d["categoria"]), CondicionOperativa(d["condicion"]))
+def equipo_desde_documento(documento: Mapping) -> Equipo:
+    return Equipo(documento["id"], CategoriaEquipo(documento["categoria"]), CondicionOperativa(documento["condicion"]))
 
 
 # ── Base operativa ────────────────────────────────────────────
@@ -74,37 +84,44 @@ def base_a_documento(base: BaseOperativa) -> dict:
 
 
 def base_desde_documento(documento: Mapping) -> BaseOperativa:
-    d = migrar(documento, VERSION_BASE, _MIGRACIONES_BASE, "bases")
-    return BaseOperativa(d["_id"], d["nombre"], ubicacion_desde_documento(d["ubicacion"]))
+    documento = migrar(documento, VERSION_BASE, _MIGRACIONES_BASE, "bases")
+    return BaseOperativa(documento["_id"], documento["nombre"], ubicacion_desde_documento(documento["ubicacion"]))
 
 
 # ── Unidad ────────────────────────────────────────────────────
 
 def unidad_a_documento(unidad: Unidad) -> dict:
+    personal_sin_el_jefe = []
+    for persona in unidad.personal:
+        if persona.id != unidad.jefe.id:                # el jefe se guarda aparte, en "jefe"
+            personal_sin_el_jefe.append(persona_a_documento(persona))
     return {
         "_id": unidad.id,
         "version": VERSION_UNIDAD,
         "base_id": unidad.base_id,
         "jefe": persona_a_documento(unidad.jefe),
-        "personal": [persona_a_documento(p) for p in unidad.personal if p.id != unidad.jefe.id],
+        "personal": personal_sin_el_jefe,
         "vehiculo": vehiculo_a_documento(unidad.vehiculo),
-        "equipamiento": [equipo_a_documento(e) for e in unidad.equipamiento],
+        "equipamiento": [equipo_a_documento(equipo) for equipo in unidad.equipamiento],
         "condicion": unidad.condicion.value,
         "mision_comprometida_id": unidad.mision_comprometida_id,
-        "registros": [registro_a_documento(r) for r in unidad.registros],
+        "registros": [registro_a_documento(registro) for registro in unidad.registros],
     }
 
 
 def unidad_desde_documento(documento: Mapping) -> Unidad:
-    d = migrar(documento, VERSION_UNIDAD, _MIGRACIONES_UNIDAD, "unidades")
+    documento = migrar(documento, VERSION_UNIDAD, _MIGRACIONES_UNIDAD, "unidades")
+    personal = [persona_desde_documento(persona) for persona in documento["personal"]]
+    equipamiento = [equipo_desde_documento(equipo) for equipo in documento["equipamiento"]]
+    registros = [registro_desde_documento(registro) for registro in documento["registros"]]
     return Unidad.restaurar(
-        unidad_id=d["_id"],
-        base_id=d["base_id"],
-        jefe=persona_desde_documento(d["jefe"]),
-        vehiculo=vehiculo_desde_documento(d["vehiculo"]),
-        personal=tuple(persona_desde_documento(p) for p in d["personal"]),
-        equipamiento=tuple(equipo_desde_documento(e) for e in d["equipamiento"]),
-        condicion=CondicionServicio(d["condicion"]),
-        mision_comprometida_id=d.get("mision_comprometida_id"),
-        registros=tuple(registro_desde_documento(r) for r in d["registros"]),
+        unidad_id=documento["_id"],
+        base_id=documento["base_id"],
+        jefe=persona_desde_documento(documento["jefe"]),
+        vehiculo=vehiculo_desde_documento(documento["vehiculo"]),
+        personal=tuple(personal),
+        equipamiento=tuple(equipamiento),
+        condicion=CondicionServicio(documento["condicion"]),
+        mision_comprometida_id=documento.get("mision_comprometida_id"),
+        registros=tuple(registros),
     )

@@ -41,9 +41,9 @@ class NotaDetalle(BaseModel):
     texto: str
     fecha_hora: datetime
 
-    @classmethod
-    def desde_dominio(cls, nota: Nota) -> "NotaDetalle":
-        return cls(autor_id=nota.autor_id, texto=nota.texto, fecha_hora=nota.fecha_hora)
+    @staticmethod
+    def desde_dominio(nota: Nota) -> "NotaDetalle":
+        return NotaDetalle(autor_id=nota.autor_id, texto=nota.texto, fecha_hora=nota.fecha_hora)
 
 
 class DescarteDetalle(BaseModel):
@@ -51,9 +51,9 @@ class DescarteDetalle(BaseModel):
     justificacion: str
     fecha_hora: datetime
 
-    @classmethod
-    def desde_dominio(cls, descarte: Descarte) -> "DescarteDetalle":
-        return cls(operador_id=descarte.operador_id, justificacion=descarte.justificacion,
+    @staticmethod
+    def desde_dominio(descarte: Descarte) -> "DescarteDetalle":
+        return DescarteDetalle(operador_id=descarte.operador_id, justificacion=descarte.justificacion,
                    fecha_hora=descarte.fecha_hora)
 
 
@@ -70,9 +70,9 @@ class AvisoDetalle(BaseModel):
     descarte: DescarteDetalle | None
     registros: list[RegistroDetalle]
 
-    @classmethod
-    def desde_dominio(cls, aviso: Aviso) -> "AvisoDetalle":
-        return cls(
+    @staticmethod
+    def desde_dominio(aviso: Aviso) -> "AvisoDetalle":
+        return AvisoDetalle(
             id=aviso.id,
             reportante_id=aviso.reportante_id,
             ubicacion=UbicacionDTO.desde_dominio(aviso.ubicacion),
@@ -81,7 +81,14 @@ class AvisoDetalle(BaseModel):
             descripcion=aviso.descripcion,
             registrado_en=aviso.registrado_en,
             estado=aviso.estado,
-            notas=[NotaDetalle.desde_dominio(n) for n in aviso.notas],
-            descarte=None if aviso.descarte is None else DescarteDetalle.desde_dominio(aviso.descarte),
-            registros=[RegistroDetalle.desde_dominio(r) for r in aviso.registros],
+            notas=[NotaDetalle.desde_dominio(nota) for nota in aviso.notas],
+            descarte=_descarte_detalle(aviso),
+            registros=[RegistroDetalle.desde_dominio(registro) for registro in aviso.registros],
         )
+
+
+def _descarte_detalle(aviso: Aviso) -> DescarteDetalle | None:
+    """Privada: None si el aviso no fue descartado."""
+    if aviso.descarte is None:
+        return None
+    return DescarteDetalle.desde_dominio(aviso.descarte)

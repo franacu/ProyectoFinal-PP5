@@ -3,7 +3,6 @@
 from pydantic import BaseModel, Field
 
 from app.internal.schemas import RegistroDetalle, UbicacionDTO
-from app.recursos.fabricas import CLASE_DE_VEHICULO, datos_propios_del_vehiculo
 from dominio.catalogos import (
     CategoriaEquipo,
     CategoriaVehiculo,
@@ -12,6 +11,7 @@ from dominio.catalogos import (
     CondicionServicio,
 )
 from dominio.equipamiento import Equipo
+from dominio.fabricas import crear_vehiculo
 from dominio.flota import BaseOperativa
 from dominio.personal import Persona
 from dominio.unidad import Unidad
@@ -24,12 +24,11 @@ class PersonaDTO(BaseModel):
     competencias: list[Competencia] = Field(examples=[["rescate"]])
 
     def a_dominio(self) -> Persona:
-        return Persona(self.id, self.nombre, frozenset(self.competencias))
+        return Persona(self.id, self.nombre, self.competencias)
 
-    @classmethod
-    def desde_dominio(cls, persona: Persona) -> "PersonaDTO":
-        competencias = sorted(persona.competencias, key=lambda c: c.value)
-        return cls(id=persona.id, nombre=persona.nombre, competencias=competencias)
+    @staticmethod
+    def desde_dominio(persona: Persona) -> "PersonaDTO":
+        return PersonaDTO(id=persona.id, nombre=persona.nombre, competencias=list(persona.competencias))
 
 
 class VehiculoDTO(BaseModel):
@@ -39,13 +38,12 @@ class VehiculoDTO(BaseModel):
     capacidad_evacuados: int | None = Field(default=None, description="Solo para transporte de personas")
 
     def a_dominio(self) -> Vehiculo:
-        extra = {} if self.capacidad_evacuados is None else {"capacidad_evacuados": self.capacidad_evacuados}
-        return CLASE_DE_VEHICULO[self.categoria](id=self.id, condicion=self.condicion, **extra)
+        return crear_vehiculo(self.categoria, self.id, self.condicion, self.capacidad_evacuados)
 
-    @classmethod
-    def desde_dominio(cls, vehiculo: Vehiculo) -> "VehiculoDTO":
-        return cls(id=vehiculo.id, categoria=vehiculo.categoria, condicion=vehiculo.condicion,
-                   **datos_propios_del_vehiculo(vehiculo))
+    @staticmethod
+    def desde_dominio(vehiculo: Vehiculo) -> "VehiculoDTO":
+        return VehiculoDTO(id=vehiculo.id, categoria=vehiculo.categoria, condicion=vehiculo.condicion,
+                           capacidad_evacuados=vehiculo.capacidad_evacuados)
 
 
 class EquipoDTO(BaseModel):
@@ -56,9 +54,9 @@ class EquipoDTO(BaseModel):
     def a_dominio(self) -> Equipo:
         return Equipo(self.id, self.categoria, self.condicion)
 
-    @classmethod
-    def desde_dominio(cls, equipo: Equipo) -> "EquipoDTO":
-        return cls(id=equipo.id, categoria=equipo.categoria, condicion=equipo.condicion)
+    @staticmethod
+    def desde_dominio(equipo: Equipo) -> "EquipoDTO":
+        return EquipoDTO(id=equipo.id, categoria=equipo.categoria, condicion=equipo.condicion)
 
 
 class BaseDTO(BaseModel):
@@ -66,9 +64,9 @@ class BaseDTO(BaseModel):
     nombre: str = Field(examples=["Base Centro"])
     ubicacion: UbicacionDTO
 
-    @classmethod
-    def desde_dominio(cls, base: BaseOperativa) -> "BaseDTO":
-        return cls(id=base.id, nombre=base.nombre, ubicacion=UbicacionDTO.desde_dominio(base.ubicacion))
+    @staticmethod
+    def desde_dominio(base: BaseOperativa) -> "BaseDTO":
+        return BaseDTO(id=base.id, nombre=base.nombre, ubicacion=UbicacionDTO.desde_dominio(base.ubicacion))
 
 
 class UnidadCrear(BaseModel):
@@ -99,16 +97,16 @@ class UnidadDetalle(BaseModel):
     mision_comprometida_id: str | None
     registros: list[RegistroDetalle]
 
-    @classmethod
-    def desde_dominio(cls, unidad: Unidad) -> "UnidadDetalle":
-        return cls(
+    @staticmethod
+    def desde_dominio(unidad: Unidad) -> "UnidadDetalle":
+        return UnidadDetalle(
             id=unidad.id,
             base_id=unidad.base_id,
             jefe_id=unidad.jefe.id,
-            personal=[PersonaDTO.desde_dominio(p) for p in unidad.personal],
+            personal=[PersonaDTO.desde_dominio(persona) for persona in unidad.personal],
             vehiculo=VehiculoDTO.desde_dominio(unidad.vehiculo),
-            equipamiento=[EquipoDTO.desde_dominio(e) for e in unidad.equipamiento],
+            equipamiento=[EquipoDTO.desde_dominio(equipo) for equipo in unidad.equipamiento],
             condicion=unidad.condicion,
             mision_comprometida_id=unidad.mision_comprometida_id,
-            registros=[RegistroDetalle.desde_dominio(r) for r in unidad.registros],
+            registros=[RegistroDetalle.desde_dominio(registro) for registro in unidad.registros],
         )

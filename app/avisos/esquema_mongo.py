@@ -41,8 +41,33 @@ VERSION_ESQUEMA = 1
 _MIGRACIONES: dict = {}
 
 
+def _nota_a_documento(nota: Nota) -> dict:
+    """Privada."""
+    return {"autor_id": nota.autor_id, "texto": nota.texto, "fecha_hora": nota.fecha_hora}
+
+
+def _nota_desde_documento(documento: Mapping) -> Nota:
+    """Privada."""
+    return Nota(documento["autor_id"], documento["texto"], fecha_desde_documento(documento["fecha_hora"]))
+
+
+def _descarte_a_documento(descarte: Descarte | None) -> dict | None:
+    """Privada."""
+    if descarte is None:
+        return None
+    return {"operador_id": descarte.operador_id, "justificacion": descarte.justificacion,
+            "fecha_hora": descarte.fecha_hora}
+
+
+def _descarte_desde_documento(documento: Mapping | None) -> Descarte | None:
+    """Privada."""
+    if documento is None:
+        return None
+    return Descarte(documento["operador_id"], documento["justificacion"],
+                    fecha_desde_documento(documento["fecha_hora"]))
+
+
 def a_documento(aviso: Aviso) -> dict:
-    descarte = aviso.descarte
     return {
         "_id": aviso.id,
         "version": VERSION_ESQUEMA,
@@ -53,36 +78,26 @@ def a_documento(aviso: Aviso) -> dict:
         "descripcion": aviso.descripcion,
         "registrado_en": aviso.registrado_en,
         "estado": aviso.estado.value,
-        "notas": [
-            {"autor_id": n.autor_id, "texto": n.texto, "fecha_hora": n.fecha_hora}
-            for n in aviso.notas
-        ],
-        "descarte": None if descarte is None else {
-            "operador_id": descarte.operador_id,
-            "justificacion": descarte.justificacion,
-            "fecha_hora": descarte.fecha_hora,
-        },
-        "registros": [registro_a_documento(r) for r in aviso.registros],
+        "notas": [_nota_a_documento(nota) for nota in aviso.notas],
+        "descarte": _descarte_a_documento(aviso.descarte),
+        "registros": [registro_a_documento(registro) for registro in aviso.registros],
     }
 
 
 def desde_documento(documento: Mapping) -> Aviso:
-    d = migrar(documento, VERSION_ESQUEMA, _MIGRACIONES, "avisos")
-    descarte = d.get("descarte")
+    documento = migrar(documento, VERSION_ESQUEMA, _MIGRACIONES, "avisos")
+    notas = [_nota_desde_documento(nota) for nota in documento.get("notas", [])]
+    registros = [registro_desde_documento(registro) for registro in documento.get("registros", [])]
     return Aviso.restaurar(
-        aviso_id=d["_id"],
-        reportante_id=d["reportante_id"],
-        ubicacion=ubicacion_desde_documento(d["ubicacion"]),
-        tipo=TipoSituacion(d["tipo"]),
-        gravedad_estimada=Gravedad[d["gravedad_estimada"].upper()],
-        descripcion=d["descripcion"],
-        registrado_en=fecha_desde_documento(d["registrado_en"]),
-        estado=EstadoAviso(d["estado"]),
-        notas=tuple(
-            Nota(n["autor_id"], n["texto"], fecha_desde_documento(n["fecha_hora"]))
-            for n in d.get("notas", [])
-        ),
-        descarte=None if descarte is None else Descarte(
-            descarte["operador_id"], descarte["justificacion"], fecha_desde_documento(descarte["fecha_hora"])),
-        registros=tuple(registro_desde_documento(r) for r in d.get("registros", [])),
+        aviso_id=documento["_id"],
+        reportante_id=documento["reportante_id"],
+        ubicacion=ubicacion_desde_documento(documento["ubicacion"]),
+        tipo=TipoSituacion(documento["tipo"]),
+        gravedad_estimada=Gravedad[documento["gravedad_estimada"].upper()],
+        descripcion=documento["descripcion"],
+        registrado_en=fecha_desde_documento(documento["registrado_en"]),
+        estado=EstadoAviso(documento["estado"]),
+        notas=tuple(notas),
+        descarte=_descarte_desde_documento(documento.get("descarte")),
+        registros=tuple(registros),
     )

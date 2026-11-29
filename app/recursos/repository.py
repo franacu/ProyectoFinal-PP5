@@ -21,7 +21,9 @@ class RepositorioFlota(Protocol):
 
 class RepositorioFlotaEnMemoria:
     def __init__(self, flota: Flota | None = None) -> None:
-        self._flota = flota or Flota()
+        if flota is None:
+            flota = Flota()
+        self._flota = flota
 
     def cargar(self) -> Flota:
         return self._flota

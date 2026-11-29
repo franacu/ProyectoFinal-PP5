@@ -2,7 +2,10 @@
 
 import pytest
 
-from app.internal.errores_http import codigo_para
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.internal.errores_http import registrar_manejadores
 from dominio import errores
 from tests.conftest import AVISO_DE_INCENDIO, operador, reportante
 
@@ -49,4 +52,14 @@ def test_la_raiz_lleva_a_la_interfaz_y_la_configuracion_no_pide_token(cliente):
     (errores.DatoDeAvisoInvalido, 422),
 ])
 def test_cada_error_del_dominio_tiene_su_codigo_http(error, codigo):
-    assert codigo_para(error("motivo")) == codigo
+    aplicacion = FastAPI()
+    registrar_manejadores(aplicacion)
+
+    def lanzar_el_error():
+        raise error("motivo")
+
+    aplicacion.add_api_route("/falla", lanzar_el_error)
+    respuesta = TestClient(aplicacion).get("/falla")
+
+    assert respuesta.status_code == codigo
+    assert respuesta.json() == {"detail": "motivo", "error": error.__name__}

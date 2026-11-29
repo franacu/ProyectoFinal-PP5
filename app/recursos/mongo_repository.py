@@ -18,8 +18,8 @@ class RepositorioFlotaMongo:
         self._unidades = base["unidades"]
 
     def cargar(self) -> Flota:
-        bases = tuple(base_desde_documento(d) for d in self._bases.find().sort("_id", 1))
-        unidades = tuple(unidad_desde_documento(d) for d in self._unidades.find().sort("_id", 1))
+        bases = tuple([base_desde_documento(documento) for documento in self._bases.find().sort("_id", 1)])
+        unidades = tuple([unidad_desde_documento(documento) for documento in self._unidades.find().sort("_id", 1)])
         return Flota.restaurar(bases, unidades)
 
     def guardar_base(self, base: BaseOperativa) -> None:

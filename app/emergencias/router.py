@@ -71,19 +71,19 @@ class Router:
     # ── Consultas ──────────────────────────────────────────────
 
     def abiertas_por_prioridad(self, servicio: Servicio, usuario: Consulta) -> list[EmergenciaDetalle]:
-        return [EmergenciaDetalle.desde_dominio(e) for e in servicio.abiertas_por_prioridad()]
+        return [EmergenciaDetalle.desde_dominio(emergencia) for emergencia in servicio.abiertas_por_prioridad()]
 
     def todas(self, servicio: Servicio, usuario: Consulta) -> list[EmergenciaDetalle]:
-        return [EmergenciaDetalle.desde_dominio(e) for e in servicio.todas()]
+        return [EmergenciaDetalle.desde_dominio(emergencia) for emergencia in servicio.todas()]
 
     def obtener(self, emergencia_id: str, servicio: Servicio, usuario: Consulta) -> EmergenciaDetalle:
         return EmergenciaDetalle.desde_dominio(servicio.obtener(emergencia_id))
 
     def historial(self, emergencia_id: str, servicio: Servicio, usuario: Consulta) -> list[RegistroDetalle]:
-        return [RegistroDetalle.desde_dominio(r) for r in servicio.obtener(emergencia_id).registros]
+        return [RegistroDetalle.desde_dominio(registro) for registro in servicio.obtener(emergencia_id).registros]
 
     def misiones_del_jefe(self, servicio: Servicio, usuario: Jefe) -> list[MisionDelJefe]:
-        return [MisionDelJefe.desde(e, m) for e, m in servicio.misiones_del_jefe(usuario.id)]
+        return [MisionDelJefe.desde(emergencia, mision) for emergencia, mision in servicio.misiones_del_jefe(usuario.id)]
 
     # ── Operador ───────────────────────────────────────────────
 

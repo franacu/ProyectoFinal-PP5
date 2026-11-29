@@ -5,8 +5,6 @@ dominio la acepta, guardar lo que cambió. Las altas y los cambios que podrían
 duplicar un recurso pasan por la Flota, que controla la unicidad entre unidades.
 """
 
-from collections.abc import Callable
-
 from app.internal.reloj import Reloj
 from app.recursos.repository import RepositorioFlota
 from dominio.catalogos import CondicionOperativa, CondicionServicio
@@ -16,14 +14,6 @@ from dominio.personal import Persona
 from dominio.unidad import Unidad
 from dominio.valores import Ubicacion
 from dominio.vehiculos import Vehiculo
-
-# Privado: qué operación del dominio corresponde a cada condición de servicio pedida.
-_CAMBIO_DE_CONDICION: dict[CondicionServicio, Callable] = {
-    CondicionServicio.HABILITADA: Unidad.restablecer_servicio,
-    CondicionServicio.EN_MANTENIMIENTO: Unidad.declarar_en_mantenimiento,
-    CondicionServicio.FUERA_DE_SERVICIO: Unidad.declarar_fuera_de_servicio,
-}
-
 
 class ServicioRecursos:
     def __init__(self, flota: RepositorioFlota, reloj: Reloj) -> None:
@@ -59,46 +49,64 @@ class ServicioRecursos:
         return unidad
 
     # ── Composición ────────────────────────────────────────────
+    # Cada operación: cargar la flota, buscar la unidad, pedir el cambio al dominio y guardar.
+    # Las que podrían duplicar un recurso pasan por la Flota (mira todas las unidades).
 
     def incorporar_personal(self, actor_id: str, unidad_id: str, persona: Persona) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora:
-                            flota.incorporar_personal(u.id, persona, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        flota.incorporar_personal(unidad.id, persona, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def retirar_personal(self, actor_id: str, unidad_id: str, persona_id: str) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora: u.retirar_personal(persona_id, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        unidad.retirar_personal(persona_id, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def cambiar_vehiculo(self, actor_id: str, unidad_id: str, vehiculo: Vehiculo) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora:
-                            flota.cambiar_vehiculo(u.id, vehiculo, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        flota.cambiar_vehiculo(unidad.id, vehiculo, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def cambiar_condicion_vehiculo(self, actor_id: str, unidad_id: str, condicion: CondicionOperativa) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora:
-                            u.cambiar_condicion_vehiculo(condicion, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        unidad.cambiar_condicion_vehiculo(condicion, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def incorporar_equipo(self, actor_id: str, unidad_id: str, equipo: Equipo) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora:
-                            flota.incorporar_equipo(u.id, equipo, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        flota.incorporar_equipo(unidad.id, equipo, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def retirar_equipo(self, actor_id: str, unidad_id: str, equipo_id: str) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora: u.retirar_equipo(equipo_id, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        unidad.retirar_equipo(equipo_id, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     def cambiar_condicion_equipo(self, actor_id: str, unidad_id: str, equipo_id: str,
                                  condicion: CondicionOperativa) -> Unidad:
-        return self._operar(unidad_id, lambda flota, u, ahora:
-                            u.cambiar_condicion_equipo(equipo_id, condicion, actor_id, ahora))
+        flota = self._flota.cargar()
+        unidad = flota.unidad(unidad_id)
+        unidad.cambiar_condicion_equipo(equipo_id, condicion, actor_id, self._reloj())
+        self._flota.guardar_unidad(unidad)
+        return unidad
 
     # ── Condición de servicio (§8.4) ───────────────────────────
 
     def cambiar_condicion(self, actor_id: str, unidad_id: str, condicion: CondicionServicio) -> Unidad:
-        operacion = _CAMBIO_DE_CONDICION[condicion]
-        return self._operar(unidad_id, lambda flota, u, ahora: operacion(u, actor_id, ahora))
-
-    # ── Privado ────────────────────────────────────────────────
-
-    def _operar(self, unidad_id: str, operacion: Callable) -> Unidad:
-        """Privado: carga la flota, aplica la operación del dominio y guarda la unidad si no hubo error."""
         flota = self._flota.cargar()
         unidad = flota.unidad(unidad_id)
-        operacion(flota, unidad, self._reloj())
+        unidad.cambiar_condicion_de_servicio(condicion, actor_id, self._reloj())
         self._flota.guardar_unidad(unidad)
         return unidad

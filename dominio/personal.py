@@ -1,31 +1,40 @@
 """Personal operativo (§5.3)."""
 
-from __future__ import annotations
-
-from dataclasses import dataclass
-
 from dominio.catalogos import Competencia
 from dominio.errores import RecursoInvalido
 from dominio.valores import hay_texto
 
 
-@dataclass(frozen=True, slots=True)
 class Persona:
-    """Valor con identificación: una o varias competencias, sin niveles ni vencimientos."""
+    """Una persona del personal: identificación, nombre y una o varias competencias.
 
-    id: str
-    nombre: str
-    competencias: frozenset[Competencia]
+    Se valida al crearse y después no cambia (solo tiene propiedades de lectura).
+    """
 
-    def __post_init__(self) -> None:
-        if not hay_texto(self.id) or not hay_texto(self.nombre):
+    def __init__(self, persona_id: str, nombre: str, competencias) -> None:
+        if not hay_texto(persona_id) or not hay_texto(nombre):
             raise RecursoInvalido("La persona necesita identificación y nombre")
-        # acepta cualquier colección y la deja inmutable
-        object.__setattr__(self, "competencias", frozenset(self.competencias))
-        if not self.competencias:
+        competencias = tuple(competencias)  # acepta lista o tupla y la guarda como tupla
+        if len(competencias) == 0:
             raise RecursoInvalido("La persona necesita al menos una competencia")
-        if not all(Competencia.contiene(c) for c in self.competencias):
-            raise RecursoInvalido("Competencia fuera de catálogo")
+        for competencia in competencias:
+            if not Competencia.contiene(competencia):
+                raise RecursoInvalido(f"Competencia fuera de catálogo: {competencia!r}")
+        self._id = persona_id
+        self._nombre = nombre
+        self._competencias = competencias
+
+    @property
+    def id(self) -> str:
+        return self._id
+
+    @property
+    def nombre(self) -> str:
+        return self._nombre
+
+    @property
+    def competencias(self) -> tuple[Competencia, ...]:
+        return self._competencias
 
     def tiene(self, competencia: Competencia) -> bool:
-        return competencia in self.competencias
+        return competencia in self._competencias

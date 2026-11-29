@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 import mongomock
 import pytest
 
+from tests.comparar import datos
+
 from app.avisos import esquema_mongo as esquema_avisos
 from app.avisos.mongo_repository import RepositorioAvisosMongo
 from app.emergencias import esquema_mongo as esquema_emergencias
@@ -22,7 +24,7 @@ from dominio.emergencia import EstadoEmergencia
 from dominio.equipamiento import Equipo
 from dominio.errores import MisionInvalida, RecursoDuplicado
 from dominio.flota import BaseOperativa, Flota
-from dominio.mision import EstadoMision, Rescate
+from dominio.mision import EstadoMision, Evacuacion, Rescate
 from dominio.personal import Persona
 from dominio.unidad import Unidad
 from dominio.valores import Ubicacion
@@ -54,7 +56,7 @@ def test_aviso_con_notas_ida_y_vuelta():
     copia = esquema_avisos.desde_documento(esquema_avisos.a_documento(aviso))
 
     assert esquema_avisos.a_documento(copia) == esquema_avisos.a_documento(aviso)
-    assert copia.notas == aviso.notas and copia.registros == aviso.registros
+    assert datos(copia.notas) == datos(aviso.notas) and datos(copia.registros) == datos(aviso.registros)
 
 
 def test_aviso_descartado_ida_y_vuelta_conserva_el_estado_y_su_comportamiento():
@@ -64,7 +66,7 @@ def test_aviso_descartado_ida_y_vuelta_conserva_el_estado_y_su_comportamiento():
     copia = esquema_avisos.desde_documento(esquema_avisos.a_documento(aviso))
 
     assert copia.estado is EstadoAviso.DESCARTADO
-    assert copia.descarte == aviso.descarte
+    assert datos(copia.descarte) == datos(aviso.descarte)
 
 
 def test_emergencia_ida_y_vuelta():
@@ -123,7 +125,7 @@ def test_repositorio_mongo_guarda_y_recupera_un_aviso(base):
 
     recuperado = repositorio.obtener(aviso.id)
     assert base["avisos"].count_documents({}) == 1
-    assert recuperado.notas == aviso.notas
+    assert datos(recuperado.notas) == datos(aviso.notas)
 
 
 def test_repositorio_mongo_filtra_por_estado(base):
@@ -144,7 +146,7 @@ def test_repositorio_mongo_de_emergencias(base):
     repositorio.guardar(emergencia)
 
     assert [e.id for e in repositorio.listar()] == [emergencia.id]
-    assert repositorio.obtener(emergencia.id).registros == emergencia.registros
+    assert datos(repositorio.obtener(emergencia.id).registros) == datos(emergencia.registros)
 
 
 # ── Recursos y misiones (esquemas de unidades y emergencia v2) ─
@@ -153,10 +155,10 @@ BASE = BaseOperativa("B-1", "Base Centro", Ubicacion("Maipú 100", "Ushuaia"))
 
 
 def unidad_de_rescate(uid="U-1", sufijo="") -> Unidad:
-    return Unidad(uid, "B-1", Persona(f"ana{sufijo}", "Ana", {Competencia.RESCATE}),
-                  VehiculoRescate(id=f"VR{sufijo}"),
-                  (Persona(f"bruno{sufijo}", "Bruno", {Competencia.CONDUCCION}),
-                   Persona(f"carla{sufijo}", "Carla", {Competencia.RESCATE})),
+    return Unidad(uid, "B-1", Persona(f"ana{sufijo}", "Ana", (Competencia.RESCATE,)),
+                  VehiculoRescate(vehiculo_id=f"VR{sufijo}"),
+                  (Persona(f"bruno{sufijo}", "Bruno", (Competencia.CONDUCCION,)),
+                   Persona(f"carla{sufijo}", "Carla", (Competencia.RESCATE,))),
                   (Equipo(f"ER{sufijo}", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
 
@@ -174,11 +176,11 @@ def test_unidad_ida_y_vuelta_conserva_dotacion_condicion_e_historial():
 
 
 def test_el_transporte_conserva_su_capacidad():
-    vehiculo = TransportePersonas(id="TP-1", capacidad_evacuados=12)
+    vehiculo = TransportePersonas(vehiculo_id="TP-1", capacidad_evacuados=12)
 
     copia = esquema_recursos.vehiculo_desde_documento(esquema_recursos.vehiculo_a_documento(vehiculo))
 
-    assert copia == vehiculo
+    assert datos(copia) == datos(vehiculo)
 
 
 def test_al_cargar_la_flota_se_vuelve_a_verificar_que_nadie_este_en_dos_unidades(base):
@@ -199,7 +201,21 @@ def test_emergencia_de_version_1_se_migra_sin_misiones():
     copia = esquema_emergencias.desde_documento(documento_v1)
 
     assert copia.misiones == ()
-    assert esquema_emergencias.a_documento(copia)["version"] == 2
+    assert esquema_emergencias.a_documento(copia)["version"] == esquema_emergencias.VERSION_ESQUEMA
+
+
+def test_emergencia_de_version_2_pasa_la_cantidad_de_personas_a_su_propio_campo():
+    emergencia = aviso_nuevo().aceptar("op", TipoSituacion.INUNDACION, Gravedad.ALTA, hora(4))
+    emergencia.crear_mision(Evacuacion("Evacuar el barrio", 30), "op", hora(5))
+    documento_v2 = esquema_emergencias.a_documento(emergencia) | {"version": 2}
+    mision_v2 = documento_v2["misiones"][0]
+    del mision_v2["cantidad_personas"]
+    mision_v2["datos_del_tipo"] = {"cantidad_personas": 30}   # así lo guardaba la versión 2
+
+    copia = esquema_emergencias.desde_documento(documento_v2)
+
+    assert copia.misiones[0].cantidad_personas == 30
+    assert "datos_del_tipo" in documento_v2["misiones"][0]      # la migración no toca el original
 
 
 def test_emergencia_con_mision_asignada_ida_y_vuelta_comparte_la_unidad_de_la_flota():
@@ -221,5 +237,5 @@ def test_emergencia_con_mision_asignada_ida_y_vuelta_comparte_la_unidad_de_la_fl
 
 def test_una_mision_asignada_cuya_unidad_no_la_tiene_reservada_se_rechaza():
     with pytest.raises(MisionInvalida):
-        Rescate.restaurar(mision_id="m1", objetivo="Rescatar", estado=EstadoMision.ASIGNADA,
+        Rescate.restaurar(mision_id="m1", objetivo="Rescatar", cantidad_personas=None, estado=EstadoMision.ASIGNADA,
                           unidad=unidad_de_rescate(), novedades=(), resultado=None)

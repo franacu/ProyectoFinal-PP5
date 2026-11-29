@@ -2,7 +2,7 @@
 
 import pytest
 
-from dominio.catalogos import CategoriaEquipo, CondicionOperativa, CondicionServicio, Competencia
+from dominio.catalogos import CategoriaEquipo, CondicionOperativa, CondicionServicio
 from dominio.distribucion import existe_distribucion
 from dominio.equipamiento import Equipo
 from dominio.errores import (
@@ -25,7 +25,6 @@ from tests.escenarios import (
     flota_con,
     persona,
     t,
-    unidad_de_evacuacion,
     unidad_de_rescate,
     unidad_sanitaria,
 )
@@ -76,24 +75,24 @@ def test_pv07_el_jefe_integra_la_dotacion_y_se_cuenta_una_sola_vez():
 
 def test_persona_sin_competencias_se_rechaza():
     with pytest.raises(RecursoInvalido):
-        Persona("p1", "Pepe", frozenset())
+        Persona("p1", "Pepe", ())
 
 
 def test_persona_con_competencia_fuera_de_catalogo_se_rechaza():
     with pytest.raises(RecursoInvalido):
-        Persona("p1", "Pepe", frozenset({"volar"}))
+        Persona("p1", "Pepe", ("volar",))
 
 
 @pytest.mark.parametrize("capacidad", [0, -3, None, "8", 2.5, True])
 def test_vehiculo_de_transporte_exige_capacidad_entera_positiva(capacidad):
     with pytest.raises(RecursoInvalido):
-        TransportePersonas(id="v1", capacidad_evacuados=capacidad)
+        TransportePersonas(vehiculo_id="v1", capacidad_evacuados=capacidad)
 
 
 @pytest.mark.parametrize("vehiculo_id", [None, "", "  "])
 def test_vehiculo_sin_identificacion_se_rechaza(vehiculo_id):
     with pytest.raises(RecursoInvalido):
-        Ambulancia(id=vehiculo_id)
+        Ambulancia(vehiculo_id=vehiculo_id)
 
 
 def test_equipo_con_categoria_fuera_de_catalogo_se_rechaza():
@@ -105,7 +104,7 @@ def test_unidad_no_acepta_dos_veces_a_la_misma_persona():
     jefe = persona("j", CONDUCCION)
 
     with pytest.raises(RecursoDuplicado):
-        Unidad("u1", "base-1", jefe, VehiculoRescate(id="v"), personal=(jefe,))
+        Unidad("u1", "base-1", jefe, VehiculoRescate(vehiculo_id="v"), personal=(jefe,))
 
 
 # ── PV14: administración de recursos ──────────────────────────
@@ -146,7 +145,7 @@ def test_pv14_unidad_asignada_a_una_mision_rechaza_todo_cambio_administrativo():
     cambios = [
         lambda: flota.incorporar_personal("ur", persona("nuevo", RESCATE), "resp-1", t(2)),
         lambda: unidad.retirar_personal("ur-r1", "resp-1", t(2)),
-        lambda: flota.cambiar_vehiculo("ur", VehiculoRescate(id="otro"), "resp-1", t(2)),
+        lambda: flota.cambiar_vehiculo("ur", VehiculoRescate(vehiculo_id="otro"), "resp-1", t(2)),
         lambda: flota.incorporar_equipo("ur", Equipo("nuevo-eq", CategoriaEquipo.EQUIPO_DE_RESCATE), "resp-1", t(2)),
         lambda: unidad.retirar_equipo("ur-equipo", "resp-1", t(2)),
         lambda: unidad.cambiar_condicion_equipo("ur-equipo", CondicionOperativa.FUERA_DE_SERVICIO, "resp-1", t(2)),
@@ -207,7 +206,7 @@ def test_un_vehiculo_no_puede_estar_en_dos_unidades():
     flota = flota_con(unidad_de_rescate("ur"), unidad_sanitaria("us"))
 
     with pytest.raises(RecursoDuplicado):
-        flota.cambiar_vehiculo("us", VehiculoRescate(id="ur-veh"), "resp-1", t())
+        flota.cambiar_vehiculo("us", VehiculoRescate(vehiculo_id="ur-veh"), "resp-1", t())
 
     assert flota.unidad("us").vehiculo.id == "us-veh"
 
@@ -221,7 +220,7 @@ def test_un_equipo_no_puede_estar_en_dos_unidades():
 
 def test_incorporar_una_unidad_con_recursos_ya_usados_se_rechaza_y_la_flota_no_cambia():
     flota = flota_con(unidad_de_rescate("ur"))
-    repetida = Unidad("u2", "base-1", jefe=persona("ur-jefe", CONDUCCION), vehiculo=Ambulancia(id="otra"))
+    repetida = Unidad("u2", "base-1", jefe=persona("ur-jefe", CONDUCCION), vehiculo=Ambulancia(vehiculo_id="otra"))
 
     with pytest.raises(RecursoDuplicado):
         flota.incorporar_unidad(repetida, "resp-1", t())
@@ -247,7 +246,7 @@ def test_la_base_puede_alojar_varias_unidades_y_no_se_repite():
 def test_la_unidad_se_construye_con_los_recursos_pedidos_sin_aliasing_de_listas():
     jefe = persona("j", CONDUCCION)
     otros = [persona("k", EVACUACION)]
-    unidad = Unidad("u1", "base-1", jefe, TransportePersonas(id="v", capacidad_evacuados=4), tuple(otros))
+    unidad = Unidad("u1", "base-1", jefe, TransportePersonas(vehiculo_id="v", capacidad_evacuados=4), tuple(otros))
 
     otros.append(persona("intruso", EVACUACION))
 

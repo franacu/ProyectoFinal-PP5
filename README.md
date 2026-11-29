@@ -151,6 +151,7 @@ dominio/
   vehiculos.py     # Vehiculo polimórfico: TransportePersonas, VehiculoRescate, Ambulancia
   equipamiento.py  # Equipo y su condición
   distribucion.py  # ¿existe un reparto de personas distintas que cubra los puestos?
+  fabricas.py      # factory simple: crea el vehículo o la misión a partir de su nombre de catálogo
 tests/
   test_avisos.py, test_avisos_robustez.py   # Avance 1 (R1–R6)
   test_evaluacion_avisos.py                 # PV01–PV02: aceptar / descartar
@@ -158,19 +159,20 @@ tests/
   test_asignacion.py                        # PV06–PV10
   test_ejecucion.py                         # PV11–PV13, PV15, PV18
   test_emergencias.py                       # PV03–PV05, PV16–PV18
-  test_diseno.py                            # el dominio no pregunta por clase, solo stdlib, sin hora del sistema
+  test_diseno.py                            # sin isinstance/type/getattr/lambda/dataclass; solo stdlib; sin hora del sistema
   test_api_avisos.py, test_api_emergencias.py  # contrato HTTP y códigos de error
   test_api_misiones.py                      # recursos, misiones y cierre por HTTP (PV04–PV18)
   test_autorizacion.py                      # perfiles (PV12), avisos propios (PV01), token, carga inicial
   test_persistencia.py                      # esquemas versionados y repositorios Mongo
   escenarios.py                             # armado de datos de ejemplo
+  comparar.py                               # compara objetos valor por sus datos
 PDFs_documentacion/        # enunciado, Avance 1 (avance-1.md) y primera entrega (PDF)
 app/                       # capa de aplicación (FastAPI + MongoDB); el dominio no la conoce
   main.py                  # crear_aplicacion(): servicios, routers y manejo de errores
   dependencies.py          # entrega a cada endpoint su servicio (Depends)
   avisos/                  # router → service → repository; esquema_mongo (documento ⇄ Aviso, versionado)
-  emergencias/             # emergencias y misiones; esquema v2 (incluye misiones, migra la v1)
-  recursos/                # bases y unidades: composición y condición; fabricas (texto ⇄ clase)
+  emergencias/             # emergencias y misiones; esquema v3 (migra la v1 y la v2)
+  recursos/                # bases y unidades: composición y condición
   auth/                    # Keycloak: verificación del token, Usuario y perfiles, requiere(...)
   semilla.py               # carga inicial reproducible de bases y unidades
   internal/                # conexión Mongo, reloj, esquema común, errores → HTTP

@@ -2,19 +2,18 @@
 
 Decisiones:
 - Aviso es una ENTIDAD: tiene identidad y cambia de estado.
-- Ubicacion, Nota y Descarte son OBJETOS VALOR: inmutables (frozen),
-  se validan al nacer y no existen a medias.
+- Nota y Descarte son OBJETOS VALOR: se validan al crearse y después no cambian
+  (solo tienen propiedades de lectura).
 - El comportamiento que depende del estado vive en el estado (patrón State):
   el aviso le delega y no pregunta "¿estás pendiente?".
 - Las fechas entran como parámetro: el dominio nunca llama a datetime.now().
 - Cada operación valida TODO antes de modificar algo (R6).
 """
 
-from __future__ import annotations
+from __future__ import annotations  # permite nombrar una clase antes de definirla (p. ej. "-> _Estado")
 
 import uuid
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 
@@ -32,42 +31,66 @@ from dominio.historial import Operacion, Registro
 from dominio.valores import Ubicacion, hay_texto  # Ubicacion se sigue exportando desde acá
 
 
-# ── Valores ───────────────────────────────────────────────────
+# ── Objetos valor ─────────────────────────────────────────────
 
-@dataclass(frozen=True, slots=True)
 class Nota:
-    autor_id: str
-    texto: str
-    fecha_hora: datetime
+    """Información adicional que agrega el reportante mientras el aviso está pendiente (R2)."""
 
-    def __post_init__(self) -> None:
-        if not hay_texto(self.autor_id):
+    def __init__(self, autor_id: str, texto: str, fecha_hora: datetime) -> None:
+        if not hay_texto(autor_id):
             raise NotaInvalida("La nota necesita un autor")
-        if not hay_texto(self.texto):
+        if not hay_texto(texto):
             raise NotaInvalida("La nota no puede estar vacía")
-        if self.fecha_hora is None:
+        if fecha_hora is None:
             raise NotaInvalida("La nota necesita fecha y hora")
+        self._autor_id = autor_id
+        self._texto = texto
+        self._fecha_hora = fecha_hora
+
+    @property
+    def autor_id(self) -> str:
+        return self._autor_id
+
+    @property
+    def texto(self) -> str:
+        return self._texto
+
+    @property
+    def fecha_hora(self) -> datetime:
+        return self._fecha_hora
 
 
-@dataclass(frozen=True, slots=True)
 class Descarte:
-    operador_id: str
-    justificacion: str
-    fecha_hora: datetime
+    """Quién descartó el aviso, por qué y cuándo (R4)."""
 
-    def __post_init__(self) -> None:
-        if not hay_texto(self.justificacion):
+    def __init__(self, operador_id: str, justificacion: str, fecha_hora: datetime) -> None:
+        if not hay_texto(justificacion):
             raise JustificacionVacia("Descartar exige una justificación")
-        if not hay_texto(self.operador_id):
+        if not hay_texto(operador_id):
             raise DescarteInvalido("El descarte necesita un operador")
-        if self.fecha_hora is None:
+        if fecha_hora is None:
             raise DescarteInvalido("El descarte necesita fecha y hora")
+        self._operador_id = operador_id
+        self._justificacion = justificacion
+        self._fecha_hora = fecha_hora
+
+    @property
+    def operador_id(self) -> str:
+        return self._operador_id
+
+    @property
+    def justificacion(self) -> str:
+        return self._justificacion
+
+    @property
+    def fecha_hora(self) -> datetime:
+        return self._fecha_hora
 
 
 # ── Estados del aviso (State) ─────────────────────────────────
 
 class EstadoAviso(Enum):
-    """Nombre público y serializable del estado (para la API y para Mongo)."""
+    """Nombre público del estado (lo usan la API y la base de datos)."""
 
     PENDIENTE = "pendiente"
     ACEPTADO = "aceptado"
@@ -75,9 +98,9 @@ class EstadoAviso(Enum):
 
 
 class _Estado(ABC):
-    """Cada estado decide qué operaciones admite. El Aviso solo le delega."""
+    """Privada. Cada estado decide qué operaciones admite. El Aviso solo le delega."""
 
-    etiqueta: EstadoAviso
+    nombre: EstadoAviso
 
     @abstractmethod
     def permitir_nota(self) -> None:
@@ -93,20 +116,20 @@ class _Estado(ABC):
 
     @abstractmethod
     def validar_descarte(self, descarte: Descarte | None) -> None:
-        """Coherencia estado/descarte al reconstruir un aviso."""
+        """Al reconstruir un aviso guardado: ¿el descarte es coherente con el estado?"""
 
 
 class _Pendiente(_Estado):
-    etiqueta = EstadoAviso.PENDIENTE
+    nombre = EstadoAviso.PENDIENTE
 
     def permitir_nota(self) -> None:
         pass
 
     def descartar(self) -> _Estado:
-        return _DESCARTADO
+        return _Descartado()
 
     def aceptar(self) -> _Estado:
-        return _ACEPTADO
+        return _Aceptado()
 
     def validar_descarte(self, descarte: Descarte | None) -> None:
         if descarte is not None:
@@ -114,7 +137,7 @@ class _Pendiente(_Estado):
 
 
 class _Aceptado(_Estado):
-    etiqueta = EstadoAviso.ACEPTADO
+    nombre = EstadoAviso.ACEPTADO
 
     def permitir_nota(self) -> None:
         raise AvisoNoPendiente("Un aviso aceptado no puede agregar notas")
@@ -131,7 +154,7 @@ class _Aceptado(_Estado):
 
 
 class _Descartado(_Estado):
-    etiqueta = EstadoAviso.DESCARTADO
+    nombre = EstadoAviso.DESCARTADO
 
     def permitir_nota(self) -> None:
         raise AvisoNoPendiente("Un aviso descartado no puede agregar notas")
@@ -147,8 +170,12 @@ class _Descartado(_Estado):
             raise DatoDeAvisoInvalido("Un aviso descartado conserva su descarte")
 
 
-_PENDIENTE, _ACEPTADO, _DESCARTADO = _Pendiente(), _Aceptado(), _Descartado()
-_ESTADO_POR_ETIQUETA = {e.etiqueta: e for e in (_PENDIENTE, _ACEPTADO, _DESCARTADO)}
+# Privado: qué clase de estado corresponde a cada nombre guardado (factory simple).
+_CLASE_DE_ESTADO = {
+    EstadoAviso.PENDIENTE: _Pendiente,
+    EstadoAviso.ACEPTADO: _Aceptado,
+    EstadoAviso.DESCARTADO: _Descartado,
+}
 
 
 # ── Entidad ───────────────────────────────────────────────────
@@ -165,20 +192,24 @@ class Aviso:
         aviso_id: str | None = None,
     ) -> None:
         _validar_datos(reportante_id, ubicacion, tipo, gravedad_estimada, descripcion, registrado_en)
-        self._id = aviso_id or str(uuid.uuid4())
+        if aviso_id is None:
+            aviso_id = str(uuid.uuid4())
+        self._id = aviso_id
         self._reportante_id = reportante_id
         self._ubicacion = ubicacion
         self._tipo = tipo
         self._gravedad_estimada = gravedad_estimada
         self._descripcion = descripcion.strip()
         self._registrado_en = registrado_en
-        self._estado: _Estado = _PENDIENTE  # R1: todo aviso nace pendiente
+        self._estado: _Estado = _Pendiente()  # R1: todo aviso nace pendiente
         self._notas: list[Nota] = []
         self._descarte: Descarte | None = None
-        self._registros: list[Registro] = [
-            Registro.de(reportante_id, registrado_en, Operacion.AVISO_REGISTRADO, self._id,
-                        tipo=tipo.value, gravedad=gravedad_estimada.name.lower())
-        ]
+        primer_registro = Registro(
+            reportante_id, registrado_en, Operacion.AVISO_REGISTRADO,
+            recursos=[self._id],
+            detalle={"tipo": tipo.value, "gravedad": gravedad_estimada.name.lower()},
+        )
+        self._registros: list[Registro] = [primer_registro]
 
     @classmethod
     def restaurar(
@@ -200,19 +231,16 @@ class Aviso:
 
         La lectura de la base (versión del documento, nombres de campos) la resuelve
         el esquema de persistencia (app/avisos/esquema_mongo.py), no este método.
-
-        También permite armar un aviso ACEPTADO sin implementar todavía
-        la operación aceptar (escenario 9 del avance).
         """
-        if estado not in _ESTADO_POR_ETIQUETA:
+        if estado not in _CLASE_DE_ESTADO:
             raise DatoDeAvisoInvalido(f"Estado desconocido: {estado!r}")
-        nuevo_estado = _ESTADO_POR_ETIQUETA[estado]
-        nuevo_estado.validar_descarte(descarte)
+        estado_guardado = _CLASE_DE_ESTADO[estado]()
+        estado_guardado.validar_descarte(descarte)
         aviso = cls(reportante_id, ubicacion, tipo, gravedad_estimada, descripcion, registrado_en, aviso_id)
-        aviso._estado = nuevo_estado
+        aviso._estado = estado_guardado
         aviso._notas = list(notas)
         aviso._descarte = descarte
-        if registros:
+        if len(registros) > 0:
             aviso._registros = list(registros)
         return aviso
 
@@ -220,24 +248,25 @@ class Aviso:
 
     def agregar_nota(self, autor_id: str, texto: str, fecha_hora: datetime) -> Nota:
         """R2, R3, R5, R6 y §2.1 (solo el reportante)."""
-        self._estado.permitir_nota()
+        self._estado.permitir_nota()                 # lanza si ya no está pendiente
         if autor_id != self._reportante_id:
             raise NotaDeOtroAutor("Solo el reportante del aviso puede agregarle notas")
-        nota = Nota(autor_id, texto, fecha_hora)  # valida antes de tocar la lista
-        registro = Registro.de(autor_id, fecha_hora, Operacion.NOTA_AGREGADA, self._id)
+        nota = Nota(autor_id, texto, fecha_hora)     # valida antes de tocar la lista
+        registro = Registro(autor_id, fecha_hora, Operacion.NOTA_AGREGADA, recursos=[self._id])
+        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
         self._notas.append(nota)
         self._registros.append(registro)
         return nota
 
     def descartar(self, operador_id: str, justificacion: str, fecha_hora: datetime) -> None:
         """R4, R5, R6."""
-        siguiente = self._estado.descartar()  # lanza si ya no está pendiente
+        estado_siguiente = self._estado.descartar()  # lanza si ya no está pendiente
         descarte = Descarte(operador_id, justificacion, fecha_hora)
-        registro = Registro.de(operador_id, fecha_hora, Operacion.AVISO_DESCARTADO, self._id,
-                               justificacion=descarte.justificacion)
-        # recién acá cambia el objeto: todo lo que podía fallar ya pasó
+        registro = Registro(operador_id, fecha_hora, Operacion.AVISO_DESCARTADO,
+                            recursos=[self._id], detalle={"justificacion": descarte.justificacion})
+        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
         self._descarte = descarte
-        self._estado = siguiente
+        self._estado = estado_siguiente
         self._registros.append(registro)
 
     def aceptar(self, operador_id: str, tipo: TipoSituacion, gravedad: Gravedad,
@@ -246,12 +275,14 @@ class Aviso:
 
         Los datos originales del aviso no se pisan: la emergencia guarda los confirmados.
         """
-        siguiente = self._estado.aceptar()  # lanza si ya no está pendiente
+        estado_siguiente = self._estado.aceptar()    # lanza si ya no está pendiente
         emergencia = Emergencia(self._id, self._reportante_id, self._ubicacion, tipo, gravedad,
                                 fecha_hora, operador_id)  # valida todo antes de que cambie el aviso
-        registro = Registro.de(operador_id, fecha_hora, Operacion.AVISO_ACEPTADO, self._id, emergencia.id,
-                               tipo=tipo.value, gravedad=gravedad.name.lower())
-        self._estado = siguiente
+        registro = Registro(operador_id, fecha_hora, Operacion.AVISO_ACEPTADO,
+                            recursos=[self._id, emergencia.id],
+                            detalle={"tipo": tipo.value, "gravedad": gravedad.name.lower()})
+        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
+        self._estado = estado_siguiente
         self._registros.append(registro)
         return emergencia
 
@@ -288,7 +319,7 @@ class Aviso:
     @property
     def estado(self) -> EstadoAviso:
         """Solo el nombre del estado: el objeto estado no sale del aviso."""
-        return self._estado.etiqueta
+        return self._estado.nombre
 
     @property
     def notas(self) -> tuple[Nota, ...]:
@@ -306,6 +337,7 @@ class Aviso:
 
 
 def _validar_datos(reportante_id, ubicacion, tipo, gravedad, descripcion, registrado_en) -> None:
+    """Privada: valida los datos de un aviso nuevo antes de crearlo (R1)."""
     if not hay_texto(reportante_id):
         raise DatoDeAvisoInvalido("El aviso necesita un reportante")
     if ubicacion is None:

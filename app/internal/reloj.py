@@ -8,6 +8,7 @@ fijo y los resultados no dependen del momento en que se ejecutan.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+# Un "reloj" es cualquier función sin parámetros que devuelve la fecha y hora actual.
 Reloj = Callable[[], datetime]
 
 

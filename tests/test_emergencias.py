@@ -26,7 +26,6 @@ from tests.escenarios import (
     t,
     unidad_de_evacuacion,
     unidad_de_rescate,
-    unidad_sanitaria,
 )
 
 

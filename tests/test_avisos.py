@@ -7,6 +7,8 @@ from datetime import datetime
 
 import pytest
 
+from tests.comparar import datos
+
 from dominio.aviso import Aviso, Descarte, EstadoAviso, Nota, Ubicacion
 from dominio.catalogos import Gravedad, TipoSituacion
 from dominio.errores import (
@@ -72,7 +74,7 @@ def test_r2_nota_en_aviso_pendiente_conserva_autor_fecha_y_hora():
 
     aviso.agregar_nota("rep-1", "Subió el nivel del agua", T1)
 
-    assert aviso.notas == (Nota("rep-1", "Subió el nivel del agua", T1),)
+    assert datos(aviso.notas) == datos((Nota("rep-1", "Subió el nivel del agua", T1),))
 
 
 def test_r2_dos_notas_se_conservan_en_orden_de_llegada():
@@ -121,7 +123,7 @@ def test_r4_descartar_con_justificacion_conserva_justificacion_y_fecha():
     aviso.descartar("op-1", "Aviso duplicado", T1)
 
     assert aviso.estado is EstadoAviso.DESCARTADO
-    assert aviso.descarte == Descarte("op-1", "Aviso duplicado", T1)
+    assert datos(aviso.descarte) == datos(Descarte("op-1", "Aviso duplicado", T1))
 
 
 @pytest.mark.parametrize("justificacion", ["", "   "])
@@ -155,7 +157,7 @@ def test_r5_r6_segundo_descarte_se_rechaza_y_conserva_justificacion_original():
     with pytest.raises(AvisoNoPendiente):
         aviso.descartar("op-2", "Otro motivo", T2)
 
-    assert aviso.descarte == Descarte("op-1", "Falsa alarma", T1)
+    assert datos(aviso.descarte) == datos(Descarte("op-1", "Falsa alarma", T1))
     assert aviso.estado is EstadoAviso.DESCARTADO
 
 

@@ -5,7 +5,6 @@
 """
 
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -32,15 +31,19 @@ from app.recursos.service import ServicioRecursos
 conexion = ConexionMongo()
 
 
-@dataclass(frozen=True)
 class Repositorios:
-    avisos: RepositorioAvisos
-    emergencias: RepositorioEmergencias
-    flota: RepositorioFlota
+    """Los tres repositorios que necesita la aplicación (en memoria o en MongoDB)."""
 
-    @classmethod
-    def en_memoria(cls) -> "Repositorios":
-        return cls(RepositorioAvisosEnMemoria(), RepositorioEmergenciasEnMemoria(), RepositorioFlotaEnMemoria())
+    def __init__(self, avisos: RepositorioAvisos, emergencias: RepositorioEmergencias,
+                 flota: RepositorioFlota) -> None:
+        self.avisos = avisos
+        self.emergencias = emergencias
+        self.flota = flota
+
+    @staticmethod
+    def en_memoria() -> "Repositorios":
+        return Repositorios(RepositorioAvisosEnMemoria(), RepositorioEmergenciasEnMemoria(),
+                            RepositorioFlotaEnMemoria())
 
 
 def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = reloj_del_sistema) -> FastAPI:
@@ -79,13 +82,18 @@ def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = re
     aplicacion.include_router(RouterRecursos().router)
     aplicacion.add_api_route("/estado", estado_del_servicio, methods=["GET"], tags=["sistema"])
     aplicacion.add_api_route("/configuracion", configuracion_publica, methods=["GET"], tags=["sistema"])
-    aplicacion.add_api_route("/", lambda: RedirectResponse("/app/"), methods=["GET"], include_in_schema=False)
+    aplicacion.add_api_route("/", ir_a_la_interfaz, methods=["GET"], include_in_schema=False)
     aplicacion.mount("/app", StaticFiles(directory=_INTERFAZ, html=True), name="interfaz")
     registrar_manejadores(aplicacion)
     return aplicacion
 
 
 _INTERFAZ = Path(__file__).resolve().parent.parent / "interfaz"   # privado: la interfaz gráfica
+
+
+def ir_a_la_interfaz() -> RedirectResponse:
+    """La raíz del sitio lleva a la interfaz gráfica."""
+    return RedirectResponse("/app/")
 
 
 def estado_del_servicio() -> dict[str, str]:

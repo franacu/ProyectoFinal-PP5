@@ -5,9 +5,6 @@ equipo no puede estar en dos unidades" involucra a TODAS las unidades: ninguna u
 puede garantizarla sola.
 """
 
-from __future__ import annotations
-
-from dataclasses import dataclass
 from datetime import datetime
 
 from dominio.equipamiento import Equipo
@@ -18,24 +15,36 @@ from dominio.valores import Ubicacion, hay_texto
 from dominio.vehiculos import Vehiculo
 
 
-@dataclass(frozen=True, slots=True)
 class BaseOperativa:
-    id: str
-    nombre: str
-    ubicacion: Ubicacion
+    """Lugar físico donde tienen asiento las unidades (§5.1). Se valida al crearse y no cambia."""
 
-    def __post_init__(self) -> None:
-        if not hay_texto(self.id) or not hay_texto(self.nombre) or self.ubicacion is None:
+    def __init__(self, base_id: str, nombre: str, ubicacion: Ubicacion) -> None:
+        if not hay_texto(base_id) or not hay_texto(nombre) or ubicacion is None:
             raise RecursoInvalido("La base necesita identificación, nombre y ubicación")
+        self._id = base_id
+        self._nombre = nombre
+        self._ubicacion = ubicacion
+
+    @property
+    def id(self) -> str:
+        return self._id
+
+    @property
+    def nombre(self) -> str:
+        return self._nombre
+
+    @property
+    def ubicacion(self) -> Ubicacion:
+        return self._ubicacion
 
 
 class Flota:
     def __init__(self) -> None:
-        self._bases: dict[str, BaseOperativa] = {}
-        self._unidades: dict[str, Unidad] = {}
+        self._bases: dict[str, BaseOperativa] = {}   # clave: id de la base
+        self._unidades: dict[str, Unidad] = {}       # clave: id de la unidad
 
     @classmethod
-    def restaurar(cls, bases: tuple[BaseOperativa, ...], unidades: tuple[Unidad, ...]) -> Flota:
+    def restaurar(cls, bases: tuple[BaseOperativa, ...], unidades: tuple[Unidad, ...]) -> "Flota":
         """Reconstruye la flota guardada verificando otra vez la unicidad de recursos (§5.2)."""
         flota = cls()
         for base in bases:
@@ -69,7 +78,11 @@ class Flota:
         return self._unidades[unidad_id]
 
     def unidades_de(self, base_id: str) -> tuple[Unidad, ...]:
-        return tuple(u for u in self._unidades.values() if u.base_id == base_id)
+        unidades_de_la_base = []
+        for unidad in self._unidades.values():
+            if unidad.base_id == base_id:
+                unidades_de_la_base.append(unidad)
+        return tuple(unidades_de_la_base)
 
     # ── Altas ──────────────────────────────────────────────────
 
@@ -109,18 +122,22 @@ class Flota:
         unidad.incorporar_equipo(equipo, actor_id, fecha_hora)
 
     # ── Unicidad entre unidades (§5.2) ─────────────────────────
+    # `salvo_unidad_id`: la unidad que se está modificando no se compara consigo misma.
 
     def _exigir_persona_libre(self, persona_id: str, salvo_unidad_id: str | None) -> None:
-        for u in self._unidades.values():
-            if u.id != salvo_unidad_id and u.tiene_persona(persona_id):
-                raise RecursoDuplicado(f"{persona_id} ya integra la unidad {u.id}")
+        """Privado: lanza RecursoDuplicado si la persona ya integra OTRA unidad."""
+        for unidad in self._unidades.values():
+            if unidad.id != salvo_unidad_id and unidad.tiene_persona(persona_id):
+                raise RecursoDuplicado(f"{persona_id} ya integra la unidad {unidad.id}")
 
     def _exigir_vehiculo_libre(self, vehiculo_id: str, salvo_unidad_id: str | None) -> None:
-        for u in self._unidades.values():
-            if u.id != salvo_unidad_id and u.usa_vehiculo(vehiculo_id):
-                raise RecursoDuplicado(f"El vehículo {vehiculo_id} ya está en la unidad {u.id}")
+        """Privado: lanza RecursoDuplicado si el vehículo ya está en OTRA unidad."""
+        for unidad in self._unidades.values():
+            if unidad.id != salvo_unidad_id and unidad.usa_vehiculo(vehiculo_id):
+                raise RecursoDuplicado(f"El vehículo {vehiculo_id} ya está en la unidad {unidad.id}")
 
     def _exigir_equipo_libre(self, equipo_id: str, salvo_unidad_id: str | None) -> None:
-        for u in self._unidades.values():
-            if u.id != salvo_unidad_id and u.tiene_equipo(equipo_id):
-                raise RecursoDuplicado(f"El equipo {equipo_id} ya está en la unidad {u.id}")
+        """Privado: lanza RecursoDuplicado si el equipo ya está en OTRA unidad."""
+        for unidad in self._unidades.values():
+            if unidad.id != salvo_unidad_id and unidad.tiene_equipo(equipo_id):
+                raise RecursoDuplicado(f"El equipo {equipo_id} ya está en la unidad {unidad.id}")

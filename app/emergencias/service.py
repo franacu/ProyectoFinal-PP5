@@ -1,21 +1,20 @@
 """Casos de uso de emergencias y misiones (§2.2, §2.3, §2.5).
 
-Cada operación sobre una misión sigue los mismos pasos:
+Cada operación sobre una misión sigue los mismos cuatro pasos:
 1. cargar la flota y la emergencia (las misiones apuntan a unidades de esa flota);
 2. pedirle la operación a la emergencia, que es dueña de sus misiones;
-3. si el dominio la acepta, guardar las unidades involucradas y la emergencia.
-Si el dominio rechaza, se lanza la excepción y no se guarda nada (PV18).
+3. si el dominio la acepta, guardar las unidades y la emergencia;
+4. devolver la foto de la misión.
+Si el dominio rechaza (paso 2), se lanza la excepción y no se guarda nada (PV18).
 """
-
-from collections.abc import Callable
 
 from app.emergencias.repository import RepositorioEmergencias
 from app.internal.reloj import Reloj
-from app.recursos.fabricas import nueva_mision
 from app.recursos.repository import RepositorioFlota
 from dominio.catalogos import ResultadoMision, TipoMision
 from dominio.emergencia import Emergencia, abiertas_por_prioridad
 from dominio.errores import NoEncontrado
+from dominio.fabricas import crear_mision
 from dominio.flota import Flota
 from dominio.mision import VistaMision
 
@@ -52,84 +51,114 @@ class ServicioEmergencias:
     def misiones_del_jefe(self, jefe_id: str) -> list[tuple[Emergencia, VistaMision]]:
         """Misiones asignadas o en ejecución de la unidad que dirige `jefe_id` (§2.3)."""
         flota = self._flota.cargar()
-        unidades = {u.id for u in flota.unidades if u.jefe.id == jefe_id}
-        return [(e, m) for e in self._emergencias.listar(flota) for m in e.misiones if m.unidad_id in unidades]
+        unidades_del_jefe = []
+        for unidad in flota.unidades:
+            if unidad.jefe.id == jefe_id:
+                unidades_del_jefe.append(unidad.id)
+        misiones_del_jefe = []
+        for emergencia in self._emergencias.listar(flota):
+            for mision in emergencia.misiones:
+                if mision.unidad_id in unidades_del_jefe:
+                    misiones_del_jefe.append((emergencia, mision))
+        return misiones_del_jefe
 
     # ── Operador (§2.2) ────────────────────────────────────────
 
     def crear_mision(self, emergencia_id: str, operador_id: str, tipo: TipoMision, objetivo: str,
                      cantidad_personas: int | None) -> VistaMision:
-        mision = nueva_mision(tipo, objetivo, cantidad_personas)   # el dominio valida los datos
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora: e.crear_mision(mision, operador_id, ahora))
+        mision = crear_mision(tipo, objetivo, cantidad_personas)   # la fábrica elige la clase; el dominio valida
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.crear_mision(mision, operador_id, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision.id)
 
     def asignar(self, emergencia_id: str, mision_id: str, unidad_id: str, operador_id: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.asignar_mision(mision_id, flota.unidad(unidad_id), operador_id, ahora))
+        """El operador asigna la unidad: la emergencia verifica todo y recién ahí la reserva (§8.2)."""
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        unidad = flota.unidad(unidad_id)                           # 404 si no existe
+        emergencia.asignar_mision(mision_id, unidad, operador_id, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     def reasignar(self, emergencia_id: str, mision_id: str, unidad_id: str, operador_id: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.reasignar_mision(mision_id, flota.unidad(unidad_id), operador_id, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        unidad_nueva = flota.unidad(unidad_id)
+        emergencia.reasignar_mision(mision_id, unidad_nueva, operador_id, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     def cancelar(self, emergencia_id: str, mision_id: str, operador_id: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.cancelar_mision(mision_id, operador_id, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.cancelar_mision(mision_id, operador_id, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     # ── Jefe de unidad (§2.3) ──────────────────────────────────
 
     def rechazar(self, emergencia_id: str, mision_id: str, jefe_id: str, justificacion: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.rechazar_mision(mision_id, jefe_id, justificacion, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.rechazar_mision(mision_id, jefe_id, justificacion, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     def iniciar(self, emergencia_id: str, mision_id: str, jefe_id: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora: e.iniciar_mision(mision_id, jefe_id, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.iniciar_mision(mision_id, jefe_id, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     def registrar_novedad(self, emergencia_id: str, mision_id: str, jefe_id: str, texto: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.registrar_novedad(mision_id, jefe_id, texto, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.registrar_novedad(mision_id, jefe_id, texto, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     def finalizar(self, emergencia_id: str, mision_id: str, jefe_id: str, resultado: ResultadoMision,
                   tareas: str) -> VistaMision:
-        emergencia = self._operar(emergencia_id, lambda e, flota, ahora:
-                                  e.finalizar_mision(mision_id, jefe_id, resultado, tareas, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.finalizar_mision(mision_id, jefe_id, resultado, tareas, self._reloj())
+        self._guardar(emergencia, flota)
         return self._vista(emergencia, mision_id)
 
     # ── Supervisor (§2.5, §7.2) ────────────────────────────────
 
     def cerrar(self, emergencia_id: str, supervisor_id: str) -> Emergencia:
-        return self._operar(emergencia_id, lambda e, flota, ahora: e.cerrar(supervisor_id, ahora))
+        flota = self._flota.cargar()
+        emergencia = self._obtener(emergencia_id, flota)
+        emergencia.cerrar(supervisor_id, self._reloj())
+        self._emergencias.guardar(emergencia)
+        return emergencia
 
-    # ── Privado ────────────────────────────────────────────────
+    # ── Privados ───────────────────────────────────────────────
 
     def _obtener(self, emergencia_id: str, flota: Flota) -> Emergencia:
-        """Privado."""
+        """Privado: busca la emergencia o lanza EmergenciaNoEncontrada (404)."""
         emergencia = self._emergencias.obtener(emergencia_id, flota)
         if emergencia is None:
             raise EmergenciaNoEncontrada(f"No existe la emergencia {emergencia_id}")
         return emergencia
 
-    def _operar(self, emergencia_id: str, operacion: Callable) -> Emergencia:
-        """Privado: aplica la operación y, solo si el dominio la acepta, guarda unidades y emergencia.
+    def _guardar(self, emergencia: Emergencia, flota: Flota) -> None:
+        """Privado: guarda las unidades y la emergencia.
 
-        Se guardan las unidades que la emergencia usaba antes y después de la operación:
-        así queda registrada tanto la unidad que se reserva como la que se libera.
+        Se guardan todas las unidades de la flota: así queda guardada tanto la unidad
+        que se reservó como la que se liberó, sin tener que averiguar cuál cambió.
         """
-        flota = self._flota.cargar()
-        emergencia = self._obtener(emergencia_id, flota)
-        antes = {m.unidad_id for m in emergencia.misiones}
-        operacion(emergencia, flota, self._reloj())
-        despues = {m.unidad_id for m in emergencia.misiones}
-        for unidad_id in (antes | despues) - {None}:
-            self._flota.guardar_unidad(flota.unidad(unidad_id))
+        for unidad in flota.unidades:
+            self._flota.guardar_unidad(unidad)
         self._emergencias.guardar(emergencia)
-        return emergencia
 
     def _vista(self, emergencia: Emergencia, mision_id: str) -> VistaMision:
         """Privado: la foto de solo lectura de una misión de la emergencia."""
-        return next(m for m in emergencia.misiones if m.id == mision_id)
+        for mision in emergencia.misiones:
+            if mision.id == mision_id:
+                return mision
+        raise NoEncontrado(f"La emergencia no tiene la misión {mision_id}")

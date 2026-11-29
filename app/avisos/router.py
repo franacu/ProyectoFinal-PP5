@@ -56,8 +56,10 @@ class Router:
         return AvisoDetalle.desde_dominio(aviso)
 
     def listar(self, servicio: Servicio, usuario: Lector, estado: EstadoAviso | None = None) -> list[AvisoDetalle]:
-        reportante_id = usuario.id if usuario.es(Perfil.REPORTANTE) else None   # PV01: solo los propios
-        return [AvisoDetalle.desde_dominio(a) for a in servicio.listar(estado, reportante_id)]
+        reportante_id = None                          # operador y supervisor ven todos
+        if usuario.perfil is Perfil.REPORTANTE:
+            reportante_id = usuario.id                # PV01: el reportante ve solo los propios
+        return [AvisoDetalle.desde_dominio(aviso) for aviso in servicio.listar(estado, reportante_id)]
 
     def obtener(self, aviso_id: str, servicio: Servicio, usuario: Lector) -> AvisoDetalle:
         aviso = servicio.obtener(aviso_id)
@@ -69,7 +71,7 @@ class Router:
         """El reportante ve tipo, gravedad, ubicación y estado (§2.1); operador y supervisor, todo."""
         usuario.exigir_acceso_a(servicio.obtener(aviso_id).reportante_id)
         emergencia = emergencias.de_aviso(aviso_id)
-        if usuario.es(Perfil.REPORTANTE):
+        if usuario.perfil is Perfil.REPORTANTE:
             return EmergenciaResumen.desde_dominio(emergencia)
         return EmergenciaDetalle.desde_dominio(emergencia)
 

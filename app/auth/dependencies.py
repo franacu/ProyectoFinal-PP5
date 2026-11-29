@@ -33,13 +33,20 @@ def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(_
 
 
 def requiere(*perfiles: Perfil):
-    """Dependencia que deja pasar solo a los perfiles indicados."""
-    nombres = ", ".join(p.value for p in perfiles)
+    """Arma una dependencia que deja pasar solo a los perfiles indicados.
+
+    Ejemplo: `Depends(requiere(Perfil.OPERADOR))`. Devuelve la función `verificar`,
+    que FastAPI llama en cada pedido con el usuario del token.
+    """
+    nombres_de_perfiles = []
+    for perfil in perfiles:
+        nombres_de_perfiles.append(perfil.value)
+    permitidos = ", ".join(nombres_de_perfiles)
 
     def verificar(usuario: Usuario = Depends(usuario_actual)) -> Usuario:
-        if not usuario.es(*perfiles):
+        if not usuario.tiene_alguno_de(perfiles):
             raise HTTPException(status.HTTP_403_FORBIDDEN,
-                                f"Operación permitida solo para: {nombres} (perfil actual: {usuario.perfil.value})")
+                                f"Operación permitida solo para: {permitidos} (perfil actual: {usuario.perfil.value})")
         return usuario
 
     return verificar

@@ -29,27 +29,27 @@ def t(minutos: int = 0) -> datetime:
 
 
 def persona(persona_id: str, *competencias: Competencia) -> Persona:
-    return Persona(persona_id, persona_id.capitalize(), frozenset(competencias))
+    return Persona(persona_id, persona_id.capitalize(), tuple(competencias))
 
 
 # ── Unidades aptas para cada tipo de misión ───────────────────
 
 def unidad_de_evacuacion(uid: str = "ue", capacidad: int = 10, base: str = "base-1") -> Unidad:
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
-                  vehiculo=TransportePersonas(id=f"{uid}-veh", capacidad_evacuados=capacidad),
+                  vehiculo=TransportePersonas(vehiculo_id=f"{uid}-veh", capacidad_evacuados=capacidad),
                   personal=(persona(f"{uid}-evac", EVACUACION),))
 
 
 def unidad_de_rescate(uid: str = "ur", base: str = "base-1") -> Unidad:
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
-                  vehiculo=VehiculoRescate(id=f"{uid}-veh"),
+                  vehiculo=VehiculoRescate(vehiculo_id=f"{uid}-veh"),
                   personal=(persona(f"{uid}-r1", RESCATE), persona(f"{uid}-r2", RESCATE)),
                   equipamiento=(Equipo(f"{uid}-equipo", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
 
 def unidad_sanitaria(uid: str = "us", base: str = "base-1") -> Unidad:
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
-                  vehiculo=Ambulancia(id=f"{uid}-veh"),
+                  vehiculo=Ambulancia(vehiculo_id=f"{uid}-veh"),
                   personal=(persona(f"{uid}-pa", PRIMEROS_AUXILIOS),),
                   equipamiento=(Equipo(f"{uid}-equipo", CategoriaEquipo.EQUIPO_SANITARIO),))
 

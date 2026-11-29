@@ -6,17 +6,14 @@ Unidad) solo exponen su historial como tupla: no existe forma de editar ni
 borrar un registro.
 """
 
-from __future__ import annotations
-
-from dataclasses import dataclass
 from datetime import datetime
-from enum import Enum
 
+from dominio.catalogos import Catalogo
 from dominio.errores import RegistroInvalido
 from dominio.valores import hay_texto
 
 
-class Operacion(Enum):
+class Operacion(Catalogo):
     # avisos
     AVISO_REGISTRADO = "aviso_registrado"
     NOTA_AGREGADA = "nota_agregada"
@@ -46,31 +43,55 @@ class Operacion(Enum):
     UNIDAD_CONDICION_CAMBIADA = "unidad_condicion_cambiada"
 
 
-@dataclass(frozen=True, slots=True)
 class Registro:
-    actor_id: str
-    fecha_hora: datetime
-    operacion: Operacion
-    recursos: tuple[str, ...]
-    detalle: tuple[tuple[str, str], ...] = ()
+    """Un registro del historial. Se valida al crearse y después no cambia.
 
-    def __post_init__(self) -> None:
-        if not hay_texto(self.actor_id):
+    - recursos: los identificadores afectados (el aviso, la misión, la unidad...).
+    - detalle: datos propios de la operación, como {"justificacion": "..."}.
+      Todos los valores se guardan como texto.
+    """
+
+    def __init__(self, actor_id: str, fecha_hora: datetime, operacion: Operacion,
+                 recursos: list[str] | tuple[str, ...], detalle: dict | None = None) -> None:
+        if not hay_texto(actor_id):
             raise RegistroInvalido("El registro necesita un actor")
-        if self.fecha_hora is None:
+        if fecha_hora is None:
             raise RegistroInvalido("El registro necesita fecha y hora")
-        if self.operacion not in tuple(Operacion):
-            raise RegistroInvalido(f"Operación desconocida: {self.operacion!r}")
-        if not self.recursos:
+        if not Operacion.contiene(operacion):
+            raise RegistroInvalido(f"Operación desconocida: {operacion!r}")
+        if len(recursos) == 0:
             raise RegistroInvalido("El registro necesita los recursos afectados")
+        detalle_en_texto = {}
+        if detalle is not None:
+            for clave in detalle:
+                detalle_en_texto[clave] = str(detalle[clave])
+        self._actor_id = actor_id
+        self._fecha_hora = fecha_hora
+        self._operacion = operacion
+        self._recursos = tuple(recursos)
+        self._detalle = detalle_en_texto
 
-    @classmethod
-    def de(cls, actor_id: str, fecha_hora: datetime, operacion: Operacion,
-           *recursos: str, **detalle: str) -> Registro:
-        """Atajo: los datos del detalle se guardan como pares (clave, texto)."""
-        return cls(actor_id, fecha_hora, operacion, tuple(recursos),
-                   tuple((clave, str(valor)) for clave, valor in detalle.items()))
+    @property
+    def actor_id(self) -> str:
+        return self._actor_id
+
+    @property
+    def fecha_hora(self) -> datetime:
+        return self._fecha_hora
+
+    @property
+    def operacion(self) -> Operacion:
+        return self._operacion
+
+    @property
+    def recursos(self) -> tuple[str, ...]:
+        return self._recursos
+
+    @property
+    def detalle(self) -> dict[str, str]:
+        """Copia del detalle: modificarla no cambia el registro."""
+        return dict(self._detalle)
 
     def dato(self, clave: str) -> str | None:
-        """Valor del detalle para una clave (p. ej. 'unidad_anterior')."""
-        return dict(self.detalle).get(clave)
+        """Valor del detalle para una clave (p. ej. 'unidad_anterior'); None si no está."""
+        return self._detalle.get(clave)

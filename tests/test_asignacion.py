@@ -27,7 +27,6 @@ from tests.escenarios import (
     PRIMEROS_AUXILIOS,
     RESCATE,
     emergencia,
-    flota_con,
     persona,
     t,
     unidad_de_evacuacion,
@@ -79,7 +78,7 @@ def test_pv06_unidad_con_capacidad_suficiente_y_personal_competente_se_acepta():
 def test_pv06_evacuacion_exige_conductor_y_otra_persona_con_evacuacion():
     emerg, mision = con_mision(Evacuacion("Evacuar", 2))
     solo_conductor = Unidad("u1", "base-1", persona("j", CONDUCCION),
-                            TransportePersonas(id="v", capacidad_evacuados=10))
+                            TransportePersonas(vehiculo_id="v", capacidad_evacuados=10))
 
     with pytest.raises(PersonalInsuficiente):
         asignar(emerg, mision, solo_conductor)
@@ -90,7 +89,7 @@ def test_pv06_evacuacion_exige_conductor_y_otra_persona_con_evacuacion():
 def test_pv06_el_conductor_no_puede_ser_tambien_el_evacuador():
     emerg, mision = con_mision(Evacuacion("Evacuar", 2))
     una_persona = Unidad("u1", "base-1", persona("j", CONDUCCION, EVACUACION),
-                         TransportePersonas(id="v", capacidad_evacuados=10))
+                         TransportePersonas(vehiculo_id="v", capacidad_evacuados=10))
 
     with pytest.raises(PersonalInsuficiente):
         asignar(emerg, mision, una_persona)
@@ -116,7 +115,7 @@ def test_evacuacion_exige_una_cantidad_entera_positiva(cantidad):
 
 def test_pv07_rescate_con_un_conductor_y_un_unico_rescatista_se_rechaza():
     emerg, mision = con_mision(Rescate("Rescatar atrapados"))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(id="v"),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(vehiculo_id="v"),
                     personal=(persona("r", RESCATE),),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
@@ -128,7 +127,7 @@ def test_pv07_rescate_con_un_conductor_y_un_unico_rescatista_se_rechaza():
 
 def test_pv07_al_incorporar_un_segundo_rescatista_la_asignacion_se_acepta():
     emerg, mision = con_mision(Rescate("Rescatar atrapados"))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(id="v"),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(vehiculo_id="v"),
                     personal=(persona("r", RESCATE),),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_DE_RESCATE),))
     with pytest.raises(PersonalInsuficiente):
@@ -142,7 +141,7 @@ def test_pv07_al_incorporar_un_segundo_rescatista_la_asignacion_se_acepta():
 
 def test_pv07_ana_bruno_y_carla_cubren_un_rescate_aunque_ana_tenga_dos_competencias():
     emerg, mision = con_mision(Rescate("Rescatar atrapados"))
-    unidad = Unidad("u1", "base-1", persona("ana", CONDUCCION, RESCATE), VehiculoRescate(id="v"),
+    unidad = Unidad("u1", "base-1", persona("ana", CONDUCCION, RESCATE), VehiculoRescate(vehiculo_id="v"),
                     personal=(persona("bruno", CONDUCCION), persona("carla", RESCATE)),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
@@ -155,7 +154,7 @@ def test_pv07_ana_bruno_y_carla_cubren_un_rescate_aunque_ana_tenga_dos_competenc
 
 def test_pv08_asistencia_sanitaria_con_vehiculo_de_transporte_se_rechaza_aunque_haya_primeros_auxilios():
     emerg, mision = con_mision(AsistenciaSanitaria("Asistir heridos"))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), TransportePersonas(id="v", capacidad_evacuados=10),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), TransportePersonas(vehiculo_id="v", capacidad_evacuados=10),
                     personal=(persona("p", PRIMEROS_AUXILIOS),),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_SANITARIO),))
 
@@ -167,7 +166,7 @@ def test_pv08_asistencia_sanitaria_con_vehiculo_de_transporte_se_rechaza_aunque_
 
 def test_pv08_rescate_con_ambulancia_se_rechaza():
     emerg, mision = con_mision(Rescate("Rescatar"))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), Ambulancia(id="v"),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), Ambulancia(vehiculo_id="v"),
                     personal=(persona("r1", RESCATE), persona("r2", RESCATE)),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
@@ -177,7 +176,7 @@ def test_pv08_rescate_con_ambulancia_se_rechaza():
 
 def test_evacuacion_con_vehiculo_de_rescate_se_rechaza():
     emerg, mision = con_mision(Evacuacion("Evacuar", 2))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(id="v"),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), VehiculoRescate(vehiculo_id="v"),
                     personal=(persona("e", EVACUACION),))
 
     with pytest.raises(VehiculoIncompatible):
@@ -225,7 +224,7 @@ def test_pv09_un_equipo_operativo_alcanza_aunque_haya_otro_fuera_de_servicio():
 
 def test_equipo_de_otra_categoria_no_satisface_el_requisito_de_la_mision():
     emerg, mision = con_mision(AsistenciaSanitaria("Asistir"))
-    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), Ambulancia(id="v"),
+    unidad = Unidad("u1", "base-1", persona("j", CONDUCCION), Ambulancia(vehiculo_id="v"),
                     personal=(persona("p", PRIMEROS_AUXILIOS),),
                     equipamiento=(Equipo("e", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
