@@ -212,3 +212,13 @@ destino.parent.mkdir(parents=True, exist_ok=True)
 destino.write_text("window.RECORRIDO = " + json.dumps(salida, ensure_ascii=False) + ";\n")
 print("notas sin enganchar:", sin_usar)
 print("guardado", destino, destino.stat().st_size // 1024, "KB")
+
+# Número de versión en los enlaces: así el navegador no usa una copia vieja guardada en caché.
+import hashlib  # noqa: E402
+
+pagina = RAIZ / "docs/recorrido/index.html"
+version = hashlib.sha256(destino.read_bytes() + pagina.read_bytes()).hexdigest()[:8]
+pagina.write_text(re.sub(r'datos\.js\?v=\w+', f"datos.js?v={version}", pagina.read_text()))
+portada = RAIZ / "docs/index.html"
+portada.write_text(re.sub(r'recorrido/\?v=\w+', f"recorrido/?v={version}", portada.read_text()))
+print("versión de los enlaces:", version)
