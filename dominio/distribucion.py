@@ -8,11 +8,9 @@ Ejemplo (PV07): Ana (conducción + rescate), Bruno (conducción) y Carla (rescat
 cubren [conducción, rescate, rescate]: Bruno conduce, Ana y Carla rescatan.
 """
 
-from dominio.catalogos import Competencia
-from dominio.personal import Persona
 
 
-def existe_distribucion(puestos: tuple[Competencia, ...], personas: tuple[Persona, ...]) -> bool:
+def existe_distribucion(puestos: tuple, personas: tuple) -> bool:
     """Verdadero si cada puesto puede ocuparlo una persona distinta con esa competencia.
 
     Cómo piensa: toma el primer puesto y prueba con cada persona que sabe hacerlo.
@@ -32,6 +30,6 @@ def existe_distribucion(puestos: tuple[Competencia, ...], personas: tuple[Person
     return False                         # nadie pudo cubrir el primer puesto
 
 
-def _sin_la_persona(personas: tuple[Persona, ...], indice: int) -> tuple[Persona, ...]:
+def _sin_la_persona(personas: tuple, indice: int) -> tuple:
     """Privada: las mismas personas, sin la que está en la posición `indice`."""
     return personas[:indice] + personas[indice + 1:]

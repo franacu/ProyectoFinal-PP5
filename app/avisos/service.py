@@ -33,7 +33,7 @@ class ServicioAvisos:
         self._avisos.guardar(aviso)
         return aviso
 
-    def listar(self, estado: EstadoAviso | None = None, reportante_id: str | None = None) -> list[Aviso]:
+    def listar(self, estado: EstadoAviso | None = None, reportante_id: str | None = None) -> list:
         """`reportante_id`: si se indica, solo los avisos de ese reportante."""
         avisos = self._avisos.listar(estado)
         if reportante_id is None:

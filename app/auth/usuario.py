@@ -49,7 +49,7 @@ class Usuario:
             raise SinPerfil("El usuario debe tener exactamente uno de los cinco perfiles")
         return Usuario(datos["preferred_username"], perfiles_del_usuario[0])
 
-    def tiene_alguno_de(self, perfiles: tuple[Perfil, ...]) -> bool:
+    def tiene_alguno_de(self, perfiles: tuple) -> bool:
         return self._perfil in perfiles
 
     def exigir_acceso_a(self, reportante_id: str) -> None:

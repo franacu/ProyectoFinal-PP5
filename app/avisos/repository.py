@@ -10,12 +10,12 @@ class RepositorioAvisos(Protocol):
 
     def obtener(self, aviso_id: str) -> Aviso | None: ...
 
-    def listar(self, estado: EstadoAviso | None = None) -> list[Aviso]: ...
+    def listar(self, estado: EstadoAviso | None = None) -> list: ...
 
 
 class RepositorioAvisosEnMemoria:
     def __init__(self) -> None:
-        self._avisos: dict[str, Aviso] = {}
+        self._avisos: dict = {}
 
     def guardar(self, aviso: Aviso) -> None:
         self._avisos[aviso.id] = aviso
@@ -23,7 +23,7 @@ class RepositorioAvisosEnMemoria:
     def obtener(self, aviso_id: str) -> Aviso | None:
         return self._avisos.get(aviso_id)
 
-    def listar(self, estado: EstadoAviso | None = None) -> list[Aviso]:
+    def listar(self, estado: EstadoAviso | None = None) -> list:
         """Los avisos (todos, o solo los del estado pedido), del más antiguo al más nuevo."""
         avisos = []
         for aviso in self._avisos.values():

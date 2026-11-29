@@ -40,7 +40,7 @@ UNIDADES = [
 RESPONSABLE = "recursos1"
 
 
-def cargar(flota: RepositorioFlota) -> list[str]:
+def cargar(flota: RepositorioFlota) -> list:
     """Carga lo que falte y devuelve qué se cargó."""
     servicio = ServicioRecursos(flota, reloj_del_sistema)
     bases_existentes = []

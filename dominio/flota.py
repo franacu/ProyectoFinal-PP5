@@ -40,11 +40,11 @@ class BaseOperativa:
 
 class Flota:
     def __init__(self) -> None:
-        self._bases: dict[str, BaseOperativa] = {}   # clave: id de la base
-        self._unidades: dict[str, Unidad] = {}       # clave: id de la unidad
+        self._bases = {}   # clave: id de la base
+        self._unidades = {}       # clave: id de la unidad
 
     @classmethod
-    def restaurar(cls, bases: tuple[BaseOperativa, ...], unidades: tuple[Unidad, ...]) -> "Flota":
+    def restaurar(cls, bases: tuple, unidades: tuple) -> "Flota":
         """Reconstruye la flota guardada verificando otra vez la unicidad de recursos (§5.2)."""
         flota = cls()
         for base in bases:
@@ -65,11 +65,11 @@ class Flota:
     # ── Consulta ───────────────────────────────────────────────
 
     @property
-    def bases(self) -> tuple[BaseOperativa, ...]:
+    def bases(self) -> tuple:
         return tuple(self._bases.values())
 
     @property
-    def unidades(self) -> tuple[Unidad, ...]:
+    def unidades(self) -> tuple:
         return tuple(self._unidades.values())
 
     def unidad(self, unidad_id: str) -> Unidad:
@@ -77,7 +77,7 @@ class Flota:
             raise NoEncontrado(f"No existe la unidad {unidad_id}")
         return self._unidades[unidad_id]
 
-    def unidades_de(self, base_id: str) -> tuple[Unidad, ...]:
+    def unidades_de(self, base_id: str) -> tuple:
         unidades_de_la_base = []
         for unidad in self._unidades.values():
             if unidad.base_id == base_id:

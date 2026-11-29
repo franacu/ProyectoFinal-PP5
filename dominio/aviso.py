@@ -201,15 +201,15 @@ class Aviso:
         self._gravedad_estimada = gravedad_estimada
         self._descripcion = descripcion.strip()
         self._registrado_en = registrado_en
-        self._estado: _Estado = _Pendiente()  # R1: todo aviso nace pendiente
-        self._notas: list[Nota] = []
-        self._descarte: Descarte | None = None
+        self._estado = _Pendiente()  # R1: todo aviso nace pendiente
+        self._notas = []
+        self._descarte = None
         primer_registro = Registro(
             reportante_id, registrado_en, Operacion.AVISO_REGISTRADO,
             recursos=[self._id],
             detalle={"tipo": tipo.value, "gravedad": gravedad_estimada.name.lower()},
         )
-        self._registros: list[Registro] = [primer_registro]
+        self._registros = [primer_registro]
 
     @classmethod
     def restaurar(
@@ -223,9 +223,9 @@ class Aviso:
         descripcion: str,
         registrado_en: datetime,
         estado: EstadoAviso,
-        notas: tuple[Nota, ...] = (),
+        notas: tuple = (),
         descarte: Descarte | None = None,
-        registros: tuple[Registro, ...] = (),
+        registros: tuple = (),
     ) -> Aviso:
         """Reconstruye un aviso guardado. Recibe solo objetos del dominio.
 
@@ -322,7 +322,7 @@ class Aviso:
         return self._estado.nombre
 
     @property
-    def notas(self) -> tuple[Nota, ...]:
+    def notas(self) -> tuple:
         """Tupla: aviso.notas.append(...) no existe, R2 no se puede saltear."""
         return tuple(self._notas)
 
@@ -331,7 +331,7 @@ class Aviso:
         return self._descarte
 
     @property
-    def registros(self) -> tuple[Registro, ...]:
+    def registros(self) -> tuple:
         """Historial inmutable del aviso (§9)."""
         return tuple(self._registros)
 

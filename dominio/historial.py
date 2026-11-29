@@ -52,7 +52,7 @@ class Registro:
     """
 
     def __init__(self, actor_id: str, fecha_hora: datetime, operacion: Operacion,
-                 recursos: list[str] | tuple[str, ...], detalle: dict | None = None) -> None:
+                 recursos: list | tuple, detalle: dict | None = None) -> None:
         if not hay_texto(actor_id):
             raise RegistroInvalido("El registro necesita un actor")
         if fecha_hora is None:
@@ -84,11 +84,11 @@ class Registro:
         return self._operacion
 
     @property
-    def recursos(self) -> tuple[str, ...]:
+    def recursos(self) -> tuple:
         return self._recursos
 
     @property
-    def detalle(self) -> dict[str, str]:
+    def detalle(self) -> dict:
         """Copia del detalle: modificarla no cambia el registro."""
         return dict(self._detalle)
 

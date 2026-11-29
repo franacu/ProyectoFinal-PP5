@@ -22,10 +22,10 @@ class ServicioRecursos:
 
     # ── Consultas ──────────────────────────────────────────────
 
-    def bases(self) -> tuple[BaseOperativa, ...]:
+    def bases(self) -> tuple:
         return self._flota.cargar().bases
 
-    def unidades(self) -> tuple[Unidad, ...]:
+    def unidades(self) -> tuple:
         return self._flota.cargar().unidades
 
     def unidad(self, unidad_id: str) -> Unidad:
@@ -41,7 +41,7 @@ class ServicioRecursos:
         return base
 
     def registrar_unidad(self, actor_id: str, unidad_id: str, base_id: str, jefe: Persona, vehiculo: Vehiculo,
-                         personal: tuple[Persona, ...], equipamiento: tuple[Equipo, ...]) -> Unidad:
+                         personal: tuple, equipamiento: tuple) -> Unidad:
         flota = self._flota.cargar()
         unidad = Unidad(unidad_id, base_id, jefe, vehiculo, personal, equipamiento)
         flota.incorporar_unidad(unidad, actor_id, self._reloj())

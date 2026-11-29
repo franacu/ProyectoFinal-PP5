@@ -38,7 +38,6 @@ from dominio.emergencia import Emergencia, EstadoEmergencia
 from dominio.errores import NoEncontrado
 from dominio.fabricas import CLASE_DE_MISION
 from dominio.mision import EstadoMision, Mision, Novedad, Resultado, VistaMision
-from dominio.unidad import Unidad
 
 VERSION_ESQUEMA = 3
 
@@ -104,7 +103,7 @@ def _mision_a_documento(mision: VistaMision) -> dict:
     }
 
 
-def _mision_desde_documento(documento: Mapping, unidades: Mapping[str, Unidad]) -> Mision:
+def _mision_desde_documento(documento: Mapping, unidades: Mapping) -> Mision:
     """Privada. La unidad se toma de la flota ya cargada (el mismo objeto, no una copia)."""
     unidad = None
     unidad_id = documento.get("unidad_id")
@@ -141,7 +140,7 @@ def a_documento(emergencia: Emergencia) -> dict:
     }
 
 
-def desde_documento(documento: Mapping, unidades: Mapping[str, Unidad] | None = None) -> Emergencia:
+def desde_documento(documento: Mapping, unidades: Mapping | None = None) -> Emergencia:
     """`unidades`: las unidades de la flota cargada, por id (necesarias si hay misiones asignadas)."""
     if unidades is None:
         unidades = {}

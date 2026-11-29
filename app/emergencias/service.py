@@ -31,11 +31,11 @@ class ServicioEmergencias:
 
     # ── Consultas ──────────────────────────────────────────────
 
-    def abiertas_por_prioridad(self) -> tuple[Emergencia, ...]:
+    def abiertas_por_prioridad(self) -> tuple:
         """PV03: Alta, Media, Baja y, a igual gravedad, la aceptada primero."""
         return abiertas_por_prioridad(self._emergencias.listar(self._flota.cargar()))
 
-    def todas(self) -> list[Emergencia]:
+    def todas(self) -> list:
         return self._emergencias.listar(self._flota.cargar())
 
     def obtener(self, emergencia_id: str) -> Emergencia:
@@ -48,7 +48,7 @@ class ServicioEmergencias:
                 return emergencia
         raise EmergenciaNoEncontrada(f"El aviso {aviso_id} no originó una emergencia")
 
-    def misiones_del_jefe(self, jefe_id: str) -> list[tuple[Emergencia, VistaMision]]:
+    def misiones_del_jefe(self, jefe_id: str) -> list:
         """Misiones asignadas o en ejecución de la unidad que dirige `jefe_id` (§2.3)."""
         flota = self._flota.cargar()
         unidades_del_jefe = []

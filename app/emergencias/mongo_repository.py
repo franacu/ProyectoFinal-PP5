@@ -29,6 +29,6 @@ class RepositorioEmergenciasMongo:
             return None
         return desde_documento(documento, _unidades_por_id(flota))
 
-    def listar(self, flota: Flota | None = None) -> list[Emergencia]:
+    def listar(self, flota: Flota | None = None) -> list:
         unidades = _unidades_por_id(flota)
         return [desde_documento(documento, unidades) for documento in self._coleccion.find()]

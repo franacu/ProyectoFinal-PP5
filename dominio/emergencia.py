@@ -24,7 +24,7 @@ from dominio.errores import (
     SinMisionExitosa,
 )
 from dominio.historial import Operacion, Registro
-from dominio.mision import Mision, VistaMision
+from dominio.mision import Mision
 from dominio.unidad import Unidad
 from dominio.valores import Ubicacion, hay_texto
 
@@ -44,7 +44,7 @@ class _Estado(ABC):
         """No hace nada si está abierta; si no, lanza EmergenciaCerrada."""
 
     @abstractmethod
-    def cerrar(self, misiones: list[Mision]) -> _Estado:
+    def cerrar(self, misiones: list) -> _Estado:
         """Devuelve el estado siguiente o lanza el motivo por el que no puede cerrarse."""
 
 
@@ -54,7 +54,7 @@ class _Abierta(_Estado):
     def permitir_modificaciones(self) -> None:
         pass
 
-    def cerrar(self, misiones: list[Mision]) -> _Estado:
+    def cerrar(self, misiones: list) -> _Estado:
         # 1. Ninguna misión puede seguir pendiente, asignada o en ejecución.
         for mision in misiones:
             mision.verificar_concluida()
@@ -74,7 +74,7 @@ class _Cerrada(_Estado):
     def permitir_modificaciones(self) -> None:
         raise EmergenciaCerrada("Una emergencia cerrada no admite misiones ni modificaciones operativas")
 
-    def cerrar(self, misiones: list[Mision]) -> _Estado:
+    def cerrar(self, misiones: list) -> _Estado:
         raise EmergenciaCerrada("La emergencia ya está cerrada")
 
 
@@ -112,14 +112,14 @@ class Emergencia:
         self._tipo = tipo
         self._gravedad = gravedad
         self._creada_en = creada_en
-        self._estado: _Estado = _Abierta()
-        self._misiones: dict[str, Mision] = {}   # clave: id de la misión
+        self._estado = _Abierta()
+        self._misiones = {}   # clave: id de la misión
         primer_registro = Registro(
             operador_id, creada_en, Operacion.EMERGENCIA_CREADA,
             recursos=[self._id, aviso_id],
             detalle={"tipo": tipo.value, "gravedad": gravedad.name.lower()},
         )
-        self._registros: list[Registro] = [primer_registro]
+        self._registros = [primer_registro]
 
     @classmethod
     def restaurar(
@@ -133,8 +133,8 @@ class Emergencia:
         gravedad: Gravedad,
         creada_en: datetime,
         estado: EstadoEmergencia,
-        registros: tuple[Registro, ...],
-        misiones: tuple[Mision, ...] = (),
+        registros: tuple,
+        misiones: tuple = (),
     ) -> Emergencia:
         """Reconstruye una emergencia guardada. Recibe solo objetos del dominio.
 
@@ -275,7 +275,7 @@ class Emergencia:
         return self._estado.nombre
 
     @property
-    def misiones(self) -> tuple[VistaMision, ...]:
+    def misiones(self) -> tuple:
         """Fotos de solo lectura de las misiones (no las misiones mismas)."""
         vistas = []
         for mision in self._misiones.values():
@@ -283,11 +283,11 @@ class Emergencia:
         return tuple(vistas)
 
     @property
-    def registros(self) -> tuple[Registro, ...]:
+    def registros(self) -> tuple:
         return tuple(self._registros)
 
     @property
-    def clave_de_prioridad(self) -> tuple[int, datetime]:
+    def clave_de_prioridad(self) -> tuple:
         """Menor clave = más urgente: gravedad Alta primero y, a igual gravedad, la más antigua."""
         return (-self._gravedad.value, self._creada_en)
 
@@ -298,7 +298,7 @@ class Emergencia:
         return self._misiones[mision_id]
 
 
-def abiertas_por_prioridad(emergencias) -> tuple[Emergencia, ...]:
+def abiertas_por_prioridad(emergencias) -> tuple:
     """Emergencias abiertas ordenadas Alta, Media, Baja y, dentro de cada nivel, por aceptación (PV03)."""
     abiertas = []
     for emergencia in emergencias:
@@ -307,6 +307,6 @@ def abiertas_por_prioridad(emergencias) -> tuple[Emergencia, ...]:
     return tuple(sorted(abiertas, key=_prioridad_de))
 
 
-def _prioridad_de(emergencia: Emergencia) -> tuple[int, datetime]:
+def _prioridad_de(emergencia: Emergencia) -> tuple:
     """Privada: criterio de orden que usa sorted()."""
     return emergencia.clave_de_prioridad

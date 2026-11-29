@@ -96,11 +96,11 @@ def ir_a_la_interfaz() -> RedirectResponse:
     return RedirectResponse("/app/")
 
 
-def estado_del_servicio() -> dict[str, str]:
+def estado_del_servicio() -> dict:
     return {"servicio": "crce", "estado": "en línea", "documentacion": "/docs", "interfaz": "/app/"}
 
 
-def configuracion_publica() -> dict[str, str]:
+def configuracion_publica() -> dict:
     """Lo que la interfaz necesita para iniciar sesión en Keycloak. No incluye secretos."""
     return {"keycloak_url": configuracion.keycloak_url_publica, "realm": configuracion.keycloak_realm,
             "client_id": configuracion.keycloak_client_id}

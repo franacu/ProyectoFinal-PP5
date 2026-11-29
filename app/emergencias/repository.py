@@ -16,14 +16,14 @@ class RepositorioEmergencias(Protocol):
 
     def obtener(self, emergencia_id: str, flota: Flota | None = None) -> Emergencia | None: ...
 
-    def listar(self, flota: Flota | None = None) -> list[Emergencia]: ...
+    def listar(self, flota: Flota | None = None) -> list: ...
 
 
 class RepositorioEmergenciasEnMemoria:
     """En memoria las misiones ya apuntan a las unidades de la flota en memoria: `flota` no se usa."""
 
     def __init__(self) -> None:
-        self._emergencias: dict[str, Emergencia] = {}
+        self._emergencias: dict = {}
 
     def guardar(self, emergencia: Emergencia) -> None:
         self._emergencias[emergencia.id] = emergencia
@@ -31,5 +31,5 @@ class RepositorioEmergenciasEnMemoria:
     def obtener(self, emergencia_id: str, flota: Flota | None = None) -> Emergencia | None:
         return self._emergencias.get(emergencia_id)
 
-    def listar(self, flota: Flota | None = None) -> list[Emergencia]:
+    def listar(self, flota: Flota | None = None) -> list:
         return list(self._emergencias.values())

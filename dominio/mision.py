@@ -34,7 +34,6 @@ from dominio.errores import (
     PersonalInsuficiente,
     ResultadoInvalido,
 )
-from dominio.personal import Persona
 from dominio.unidad import Unidad
 from dominio.valores import es_entero_positivo, hay_texto
 from dominio.vehiculos import Vehiculo
@@ -103,7 +102,7 @@ class VistaMision:
     """
 
     def __init__(self, mision_id: str, tipo: TipoMision, objetivo: str, estado: EstadoMision,
-                 unidad_id: str | None, novedades: tuple[Novedad, ...], resultado: Resultado | None,
+                 unidad_id: str | None, novedades: tuple, resultado: Resultado | None,
                  cantidad_personas: int | None) -> None:
         self._id = mision_id
         self._tipo = tipo
@@ -135,7 +134,7 @@ class VistaMision:
         return self._unidad_id
 
     @property
-    def novedades(self) -> tuple[Novedad, ...]:
+    def novedades(self) -> tuple:
         return self._novedades
 
     @property
@@ -312,8 +311,8 @@ class _ConUnidad(_Asignacion):
 
 class Mision(ABC):
     tipo: TipoMision                               # cada subclase pone el suyo
-    situaciones_admitidas: tuple[TipoSituacion, ...]  # §6.4
-    puestos: tuple[Competencia, ...]               # §6.1–6.3: un puesto = una persona distinta
+    situaciones_admitidas: tuple  # §6.4
+    puestos: tuple               # §6.1–6.3: un puesto = una persona distinta
 
     def __init__(self, objetivo: str, mision_id: str | None = None) -> None:
         if not hay_texto(objetivo):
@@ -322,10 +321,10 @@ class Mision(ABC):
             mision_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
         self._id = mision_id
         self._objetivo = objetivo.strip()
-        self._estado: _Estado = _Pendiente()
-        self._asignacion: _Asignacion = _SinUnidad()
-        self._novedades: list[Novedad] = []
-        self._resultado: Resultado | None = None
+        self._estado = _Pendiente()
+        self._asignacion = _SinUnidad()
+        self._novedades = []
+        self._resultado = None
 
     @classmethod
     def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None) -> Mision:
@@ -342,7 +341,7 @@ class Mision(ABC):
         cantidad_personas: int | None,
         estado: EstadoMision,
         unidad: Unidad | None,
-        novedades: tuple[Novedad, ...],
+        novedades: tuple,
         resultado: Resultado | None,
     ) -> Mision:
         """Reconstruye una misión guardada. Recibe solo objetos del dominio.
@@ -382,7 +381,7 @@ class Mision(ABC):
     def verificar_equipamiento(self, unidad: Unidad) -> None:
         """Lanza EquipamientoInsuficiente si falta un elemento operativo requerido."""
 
-    def verificar_personal(self, personal: tuple[Persona, ...]) -> None:
+    def verificar_personal(self, personal: tuple) -> None:
         if not existe_distribucion(self.puestos, personal):
             nombres_de_puestos = []
             for competencia in self.puestos:

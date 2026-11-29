@@ -85,8 +85,8 @@ class Unidad:
         base_id: str,
         jefe: Persona,
         vehiculo: Vehiculo,
-        personal: tuple[Persona, ...] = (),
-        equipamiento: tuple[Equipo, ...] = (),
+        personal: tuple = (),
+        equipamiento: tuple = (),
     ) -> None:
         if not hay_texto(unidad_id) or not hay_texto(base_id):
             raise RecursoInvalido("La unidad necesita identificación y base operativa")
@@ -97,12 +97,12 @@ class Unidad:
         for persona in personal:
             dotacion.append(persona)
         # Diccionarios por id: así "¿esta persona está en la unidad?" es preguntar por la clave.
-        personal_por_id: dict[str, Persona] = {}
+        personal_por_id = {}
         for persona in dotacion:
             if persona.id in personal_por_id:
                 raise RecursoDuplicado("Una persona no puede figurar dos veces en la unidad")
             personal_por_id[persona.id] = persona
-        equipamiento_por_id: dict[str, Equipo] = {}
+        equipamiento_por_id = {}
         for equipo in equipamiento:
             if equipo.id in equipamiento_por_id:
                 raise RecursoDuplicado("Un equipo no puede figurar dos veces en la unidad")
@@ -113,9 +113,9 @@ class Unidad:
         self._personal = personal_por_id
         self._vehiculo = vehiculo
         self._equipamiento = equipamiento_por_id
-        self._condicion: _Condicion = _Habilitada()
-        self._mision_id: str | None = None
-        self._registros: list[Registro] = []
+        self._condicion = _Habilitada()
+        self._mision_id = None
+        self._registros = []
 
     @classmethod
     def restaurar(
@@ -125,11 +125,11 @@ class Unidad:
         base_id: str,
         jefe: Persona,
         vehiculo: Vehiculo,
-        personal: tuple[Persona, ...],
-        equipamiento: tuple[Equipo, ...],
+        personal: tuple,
+        equipamiento: tuple,
         condicion: CondicionServicio,
         mision_comprometida_id: str | None,
-        registros: tuple[Registro, ...],
+        registros: tuple,
     ) -> Unidad:
         """Reconstruye una unidad guardada. Recibe solo objetos del dominio.
 
@@ -159,7 +159,7 @@ class Unidad:
         return self._personal[self._jefe_id]
 
     @property
-    def personal(self) -> tuple[Persona, ...]:
+    def personal(self) -> tuple:
         """Toda la dotación, jefe incluido (se cuenta una sola vez)."""
         return tuple(self._personal.values())
 
@@ -168,7 +168,7 @@ class Unidad:
         return self._vehiculo
 
     @property
-    def equipamiento(self) -> tuple[Equipo, ...]:
+    def equipamiento(self) -> tuple:
         return tuple(self._equipamiento.values())
 
     @property
@@ -181,7 +181,7 @@ class Unidad:
         return self._mision_id
 
     @property
-    def registros(self) -> tuple[Registro, ...]:
+    def registros(self) -> tuple:
         return tuple(self._registros)
 
     def tiene_persona(self, persona_id: str) -> bool:

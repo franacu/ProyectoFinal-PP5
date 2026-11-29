@@ -33,7 +33,7 @@ class Persona:
         return self._nombre
 
     @property
-    def competencias(self) -> tuple[Competencia, ...]:
+    def competencias(self) -> tuple:
         return self._competencias
 
     def tiene(self, competencia: Competencia) -> bool:

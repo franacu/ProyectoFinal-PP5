@@ -22,7 +22,7 @@ class RepositorioAvisosMongo:
             return None
         return desde_documento(documento)
 
-    def listar(self, estado: EstadoAviso | None = None) -> list[Aviso]:
+    def listar(self, estado: EstadoAviso | None = None) -> list:
         filtro = {}                                   # sin filtro: todos los avisos
         if estado is not None:
             filtro = {"estado": estado.value}
