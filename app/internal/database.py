@@ -11,7 +11,6 @@ class ConexionMongo:
         self._client = None
 
     def conectar(self):
-        # tz_aware: las fechas vuelven de Mongo con zona horaria (UTC), igual que se guardaron.
         self._client = MongoClient(configuracion.mongo_uri, serverSelectionTimeoutMS=3000, tz_aware=True)
         try:
             self._client.admin.command("ping")

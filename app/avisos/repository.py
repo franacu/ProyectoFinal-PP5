@@ -24,7 +24,6 @@ class RepositorioAvisosEnMemoria:
         return self._avisos.get(aviso_id)
 
     def listar(self, estado: EstadoAviso | None = None):
-        """Los avisos (todos, o solo los del estado pedido), del más antiguo al más nuevo."""
         avisos = []
         for aviso in self._avisos.values():
             if estado is None or aviso.estado is estado:
@@ -33,5 +32,4 @@ class RepositorioAvisosEnMemoria:
 
 
 def _fecha_de_registro(aviso: Aviso):
-    """Privada: criterio de orden que usa sorted()."""
     return aviso.registrado_en

@@ -88,7 +88,6 @@ class AvisoDetalle(BaseModel):
 
 
 def _descarte_detalle(aviso: Aviso):
-    """Privada: None si el aviso no fue descartado."""
     if aviso.descarte is None:
         return None
     return DescarteDetalle.desde_dominio(aviso.descarte)

@@ -11,7 +11,7 @@ import shutil  # noqa: E402
 import subprocess  # noqa: E402
 
 from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,  # noqa: E402
-                       EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, NOTAS, RELACIONES)
+                       EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
 
 RAIZ = Path(__file__).resolve().parents[3]   # la raíz del repositorio
 SALIDA = Path(__file__).resolve().parent / "salida"
@@ -74,25 +74,58 @@ def rango(especificacion):
                 return archivo, numero, min(len(lineas), numero + especificacion.get("lineas", 1) - 1)
         raise SystemExit(f"No encontré {especificacion['texto']!r} en {archivo}")
     nombres = especificacion.get("clases", []) + especificacion.get("funciones", [])
+    metodos = especificacion.get("metodos", [])
     arbol = ast.parse(texto)
     inicio, fin = None, None
+    encontrados = []
     for nodo in arbol.body:
         if isinstance(nodo, (ast.ClassDef, ast.FunctionDef)) and nodo.name in nombres:
-            desde = nodo.decorator_list[0].lineno if nodo.decorator_list else nodo.lineno
-            inicio = desde if inicio is None else min(inicio, desde)
-            fin = nodo.end_lineno if fin is None else max(fin, nodo.end_lineno)
+            encontrados.append(nodo)
+        if isinstance(nodo, ast.ClassDef):
+            for miembro in nodo.body:
+                if isinstance(miembro, ast.FunctionDef) and f"{nodo.name}.{miembro.name}" in metodos:
+                    encontrados.append(miembro)
+    for nodo in encontrados:
+        desde = nodo.decorator_list[0].lineno if nodo.decorator_list else nodo.lineno
+        inicio = desde if inicio is None else min(inicio, desde)
+        fin = nodo.end_lineno if fin is None else max(fin, nodo.end_lineno)
     if inicio is None:
         raise SystemExit(f"No encontré {nombres} en {archivo}")
     return archivo, inicio, fin
 
 
 def ubicar_linea(archivo, desde, hasta, texto):
-    """Número de la línea que contiene `texto`: primero dentro del rango marcado, después en todo el archivo."""
+    """Número de la línea que contiene `texto`: primero dentro del rango marcado, después en todo el archivo.
+    «A >> B» significa: la primera línea con B después de la línea con A."""
     lineas = codigo[archivo]
+    if " >> " in texto:
+        primero, segundo = texto.split(" >> ")
+        inicio = ubicar_linea(archivo, desde, hasta, primero)
+        for numero in range(inicio, len(lineas) + 1):
+            if segundo in lineas[numero - 1]:
+                return numero
     for numero in list(range(desde, hasta + 1)) + list(range(1, len(lineas) + 1)):
         if texto in lineas[numero - 1]:
             return numero
     raise SystemExit(f"No encontré la línea {texto!r} en {archivo}")
+
+
+COMENTARIO_PROPIEDADES = "# @property:"
+EXPLICACION_PROPIEDADES = ("Todas las @property de esta clase dan acceso de SOLO LECTURA a los atributos privados "
+                           "(los que empiezan con _). Se leen como un atributo (aviso.estado, sin paréntesis), "
+                           "pero no tienen setter: desde afuera no se puede cambiar el dato guardado. Para "
+                           "cambiarlo hay que llamar a un método de la clase, que verifica las reglas.")
+
+
+def agregar_metodos(etapa):
+    """Inserta las fichas de métodos clave después de la ficha de su clase."""
+    for metodo in METODOS:
+        posicion = [x["id"] for x in etapa["items"]].index(metodo["despues_de"])
+        ficha = {k: v for k, v in metodo.items() if k not in ("despues_de", "lineas")}
+        ficha["metodo"] = True
+        etapa["items"].insert(posicion + 1, ficha)
+        LINEAS[etapa["id"] + "-" + metodo["id"]] = metodo["lineas"]
+    return etapa
 
 
 def preparar(etapa):
@@ -105,6 +138,13 @@ def preparar(etapa):
         if clave in LINEAS:
             item["lineas"] = [[ubicar_linea(item["archivo"], item["desde"], item["hasta"], texto), explicacion]
                               for texto, explicacion in LINEAS[clave]]
+        # en las fichas de clase, la línea del comentario general de las propiedades
+        if etapa["id"] == "clases" and "archivo" in item and not item.get("metodo"):
+            for numero in range(item["desde"], item["hasta"] + 1):
+                if codigo[item["archivo"]][numero - 1].strip().startswith(COMENTARIO_PROPIEDADES):
+                    item.setdefault("lineas", []).append([numero, EXPLICACION_PROPIEDADES])
+                    item["lineas"].sort()
+                    break
     return etapa
 
 
@@ -197,7 +237,7 @@ CIERRE = {"id": "cierre", "tipo": "fichas", "titulo": "Cierre: los 19 PV", "minu
 
 for etapa in ETAPAS:
     etapa["tipo"] = "reproductor"
-todas = [preparar(CLASES), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE]
+todas = [preparar(agregar_metodos(CLASES)), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE]
 
 # imágenes que usan las fichas: se copian junto a la página
 destino_imagenes = RAIZ / "docs/recorrido/img"

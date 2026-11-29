@@ -25,7 +25,6 @@ class VerificadorKeycloak:
         return datos
 
     def _cliente_jwks(self):
-        """Privado: el cliente de claves públicas se crea la primera vez que se lo necesita."""
         if self._jwks is None:
             base = configuracion.keycloak_url.rstrip("/")
             self._jwks = PyJWKClient(f"{base}/realms/{configuracion.keycloak_realm}/protocol/openid-connect/certs")

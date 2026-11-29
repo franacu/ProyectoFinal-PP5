@@ -20,6 +20,7 @@ class Equipo:
         self._categoria = categoria
         self._condicion = condicion
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -37,5 +38,4 @@ class Equipo:
         return self._condicion is CondicionOperativa.OPERATIVO
 
     def con_condicion(self, condicion: CondicionOperativa):
-        """Devuelve un equipo nuevo, igual a este pero con otra condición. Este no cambia."""
         return Equipo(self._id, self._categoria, condicion)

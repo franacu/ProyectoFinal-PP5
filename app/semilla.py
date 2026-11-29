@@ -41,7 +41,6 @@ RESPONSABLE = "recursos1"
 
 
 def cargar(flota: RepositorioFlota):
-    """Carga lo que falte y devuelve qué se cargó."""
     servicio = ServicioRecursos(flota, reloj_del_sistema)
     bases_existentes = []
     for base in servicio.bases():
@@ -62,7 +61,6 @@ def cargar(flota: RepositorioFlota):
 
 
 def _principal():
-    """Privada: punto de entrada por consola. Conecta con MongoDB según la configuración."""
     from app.internal.database import ConexionMongo
     from app.recursos.mongo_repository import RepositorioFlotaMongo
 

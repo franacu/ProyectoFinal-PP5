@@ -47,6 +47,7 @@ class Nota:
         self._texto = texto
         self._fecha_hora = fecha_hora
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def autor_id(self):
         return self._autor_id
@@ -74,6 +75,7 @@ class Descarte:
         self._justificacion = justificacion
         self._fecha_hora = fecha_hora
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def operador_id(self):
         return self._operador_id
@@ -104,19 +106,19 @@ class _Estado(ABC):
 
     @abstractmethod
     def permitir_nota(self):
-        """No hace nada si admite notas; si no, lanza AvisoNoPendiente."""
+        ...
 
     @abstractmethod
     def descartar(self):
-        """Devuelve el estado siguiente, o lanza AvisoNoPendiente."""
+        ...
 
     @abstractmethod
     def aceptar(self):
-        """Devuelve el estado siguiente, o lanza AvisoNoPendiente."""
+        ...
 
     @abstractmethod
     def validar_descarte(self, descarte: Descarte | None):
-        """Al reconstruir un aviso guardado: ¿el descarte es coherente con el estado?"""
+        ...
 
 
 class _Pendiente(_Estado):
@@ -193,7 +195,7 @@ class Aviso:
     ):
         _validar_datos(reportante_id, ubicacion, tipo, gravedad_estimada, descripcion, registrado_en)
         if aviso_id is None:
-            aviso_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
+            aviso_id = str(uuid.uuid4())
         self._id = aviso_id
         self._reportante_id = reportante_id
         self._ubicacion = ubicacion
@@ -201,7 +203,7 @@ class Aviso:
         self._gravedad_estimada = gravedad_estimada
         self._descripcion = descripcion.strip()
         self._registrado_en = registrado_en
-        self._estado = _Pendiente()  # R1: todo aviso nace pendiente
+        self._estado = _Pendiente()
         self._notas = []
         self._descarte = None
         primer_registro = Registro(
@@ -227,11 +229,6 @@ class Aviso:
         descarte: Descarte | None = None,
         registros: tuple = (),
     ):
-        """Reconstruye un aviso guardado. Recibe solo objetos del dominio.
-
-        La lectura de la base (versión del documento, nombres de campos) la resuelve
-        el esquema de persistencia (app/avisos/esquema_mongo.py), no este método.
-        """
         if estado not in _CLASE_DE_ESTADO:
             raise DatoDeAvisoInvalido(f"Estado desconocido: {estado!r}")
         estado_guardado = _CLASE_DE_ESTADO[estado]()
@@ -247,47 +244,37 @@ class Aviso:
     # ── Comportamiento ─────────────────────────────────────────
 
     def agregar_nota(self, autor_id: str, texto: str, fecha_hora: datetime):
-        """R2, R3, R5, R6 y §2.1 (solo el reportante)."""
-        self._estado.permitir_nota()                 # lanza si ya no está pendiente
+        self._estado.permitir_nota()
         if autor_id != self._reportante_id:
             raise NotaDeOtroAutor("Solo el reportante del aviso puede agregarle notas")
-        nota = Nota(autor_id, texto, fecha_hora)     # valida antes de tocar la lista
+        nota = Nota(autor_id, texto, fecha_hora)
         registro = Registro(autor_id, fecha_hora, Operacion.NOTA_AGREGADA, recursos=[self._id])
-        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
         self._notas.append(nota)
         self._registros.append(registro)
         return nota
 
     def descartar(self, operador_id: str, justificacion: str, fecha_hora: datetime):
-        """R4, R5, R6."""
-        estado_siguiente = self._estado.descartar()  # lanza si ya no está pendiente
+        estado_siguiente = self._estado.descartar()
         descarte = Descarte(operador_id, justificacion, fecha_hora)
         registro = Registro(operador_id, fecha_hora, Operacion.AVISO_DESCARTADO,
                             recursos=[self._id], detalle={"justificacion": descarte.justificacion})
-        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
         self._descarte = descarte
         self._estado = estado_siguiente
         self._registros.append(registro)
 
     def aceptar(self, operador_id: str, tipo: TipoSituacion, gravedad: Gravedad,
                 fecha_hora: datetime):
-        """§2.2, §7.1: acepta el aviso, confirma o corrige tipo y gravedad y origina UNA emergencia.
-
-        Los datos originales del aviso no se pisan: la emergencia guarda los confirmados.
-        """
-        estado_siguiente = self._estado.aceptar()    # lanza si ya no está pendiente
+        estado_siguiente = self._estado.aceptar()
         emergencia = Emergencia(self._id, self._reportante_id, self._ubicacion, tipo, gravedad,
-                                fecha_hora, operador_id)  # valida todo antes de que cambie el aviso
+                                fecha_hora, operador_id)
         registro = Registro(operador_id, fecha_hora, Operacion.AVISO_ACEPTADO,
                             recursos=[self._id, emergencia.id],
                             detalle={"tipo": tipo.value, "gravedad": gravedad.name.lower()})
-        # recién acá cambia el aviso: todo lo que podía fallar ya pasó
         self._estado = estado_siguiente
         self._registros.append(registro)
         return emergencia
 
-    # ── Lectura (sin setters: nadie cambia el aviso desde afuera) ─
-
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -318,12 +305,10 @@ class Aviso:
 
     @property
     def estado(self):
-        """Solo el nombre del estado: el objeto estado no sale del aviso."""
         return self._estado.nombre
 
     @property
     def notas(self):
-        """Tupla: aviso.notas.append(...) no existe, R2 no se puede saltear."""
         return tuple(self._notas)
 
     @property
@@ -332,12 +317,10 @@ class Aviso:
 
     @property
     def registros(self):
-        """Historial inmutable del aviso (§9)."""
         return tuple(self._registros)
 
 
 def _validar_datos(reportante_id, ubicacion, tipo, gravedad, descripcion, registrado_en):
-    """Privada: valida los datos de un aviso nuevo antes de crearlo (R1)."""
     if not hay_texto(reportante_id):
         raise DatoDeAvisoInvalido("El aviso necesita un reportante")
     if ubicacion is None:

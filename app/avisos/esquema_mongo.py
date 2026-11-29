@@ -42,17 +42,14 @@ _MIGRACIONES = {}
 
 
 def _nota_a_documento(nota: Nota):
-    """Privada."""
     return {"autor_id": nota.autor_id, "texto": nota.texto, "fecha_hora": nota.fecha_hora}
 
 
 def _nota_desde_documento(documento: Mapping):
-    """Privada."""
     return Nota(documento["autor_id"], documento["texto"], fecha_desde_documento(documento["fecha_hora"]))
 
 
 def _descarte_a_documento(descarte: Descarte | None):
-    """Privada."""
     if descarte is None:
         return None
     return {"operador_id": descarte.operador_id, "justificacion": descarte.justificacion,
@@ -60,7 +57,6 @@ def _descarte_a_documento(descarte: Descarte | None):
 
 
 def _descarte_desde_documento(documento: Mapping | None):
-    """Privada."""
     if documento is None:
         return None
     return Descarte(documento["operador_id"], documento["justificacion"],

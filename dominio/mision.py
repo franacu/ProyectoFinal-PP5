@@ -51,6 +51,7 @@ class Novedad:
         self._texto = texto
         self._fecha_hora = fecha_hora
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def jefe_id(self):
         return self._jefe_id
@@ -78,6 +79,7 @@ class Resultado:
         self._tareas = tareas
         self._fecha_hora = fecha_hora
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def resultado(self):
         return self._resultado
@@ -113,6 +115,7 @@ class VistaMision:
         self._resultado = resultado
         self._cantidad_personas = cantidad_personas
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -143,7 +146,6 @@ class VistaMision:
 
     @property
     def cantidad_personas(self):
-        """Solo las evacuaciones la tienen; en las demás es None."""
         return self._cantidad_personas
 
 
@@ -168,7 +170,6 @@ class _Estado(ABC):
     nombre: EstadoMision
 
     def _operacion_no_admitida(self, operacion: str):
-        """Privado: arma el error con el motivo (p. ej. "Una misión pendiente no puede iniciarse")."""
         return MisionEnEstadoInvalido(f"Una misión {self.nombre.value} no puede {operacion}")
 
     def asignar(self):
@@ -267,6 +268,7 @@ _CLASE_DE_ESTADO = {
 class _Asignacion(ABC):
     """Privada. La unidad de la misión: o no hay ninguna, o hay una."""
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     @abstractmethod
     def unidad_id(self): ...
@@ -281,12 +283,13 @@ class _Asignacion(ABC):
 class _SinUnidad(_Asignacion):
     """Null Object: se comporta como una unidad, pero "no hace nada" o rechaza."""
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def unidad_id(self):
         return None
 
     def liberar(self, mision_id: str):
-        pass  # no hay unidad que liberar
+        pass
 
     def exigir_jefe(self, persona_id: str):
         raise NoEsJefeDeLaUnidad("La misión no tiene una unidad asignada")
@@ -296,6 +299,7 @@ class _ConUnidad(_Asignacion):
     def __init__(self, unidad: Unidad):
         self._unidad = unidad
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def unidad_id(self):
         return self._unidad.id
@@ -318,7 +322,7 @@ class Mision(ABC):
         if not hay_texto(objetivo):
             raise MisionInvalida("La misión necesita un objetivo")
         if mision_id is None:
-            mision_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
+            mision_id = str(uuid.uuid4())
         self._id = mision_id
         self._objetivo = objetivo.strip()
         self._estado = _Pendiente()
@@ -328,8 +332,6 @@ class Mision(ABC):
 
     @classmethod
     def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None):
-        """Crea una misión de esta clase. Por defecto la cantidad de personas no se usa;
-        Evacuacion redefine este método porque sí la necesita."""
         return cls(objetivo, mision_id)
 
     @classmethod
@@ -344,15 +346,8 @@ class Mision(ABC):
         novedades: tuple,
         resultado: Resultado | None,
     ):
-        """Reconstruye una misión guardada. Recibe solo objetos del dominio.
-
-        `unidad` es la unidad ya restaurada (la misma instancia que está en la flota).
-        Se verifica que el estado y la unidad sean coherentes antes de devolverla.
-        """
         if estado not in _CLASE_DE_ESTADO:
             raise MisionInvalida(f"Estado de misión desconocido: {estado!r}")
-        # Asignada o en ejecución: la unidad tiene que estar reservada para esta misión.
-        # Finalizada: conserva la unidad que la ejecutó, ya liberada (dato histórico).
         if estado is EstadoMision.ASIGNADA or estado is EstadoMision.EN_EJECUCION:
             if unidad is None or unidad.mision_comprometida_id != mision_id:
                 raise MisionInvalida(f"Una misión {estado.value} necesita su unidad comprometida con ella")
@@ -366,20 +361,20 @@ class Mision(ABC):
         mision._resultado = resultado
         return mision
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def cantidad_personas(self):
-        """Por defecto una misión no traslada personas (solo la evacuación lo hace)."""
         return None
 
     # ── Lo que cada tipo de misión define ──────────────────────
 
     @abstractmethod
     def verificar_vehiculo(self, vehiculo: Vehiculo):
-        """Doble despacho: el vehículo decide si sirve (o lanza VehiculoIncompatible)."""
+        ...
 
     @abstractmethod
     def verificar_equipamiento(self, unidad: Unidad):
-        """Lanza EquipamientoInsuficiente si falta un elemento operativo requerido."""
+        ...
 
     def verificar_personal(self, personal: tuple):
         if not existe_distribucion(self.puestos, personal):
@@ -395,29 +390,28 @@ class Mision(ABC):
                 f"Una misión de {self.tipo.value} no está contemplada para {situacion.value}")
 
     def _exigir_equipo(self, unidad: Unidad, categoria: CategoriaEquipo):
-        """Privado: lo usan las misiones que piden un equipo."""
         if not unidad.tiene_equipo_operativo(categoria):
             raise EquipamientoInsuficiente(f"Falta un {categoria.value} operativo")
 
     # ── Operaciones del operador (§2.2) ────────────────────────
 
     def asignar(self, unidad: Unidad):
-        estado_siguiente = self._estado.asignar()   # lanza si el estado no lo admite
-        unidad.comprometer(self)                    # verifica todo; si falla no cambió nada
+        estado_siguiente = self._estado.asignar()
+        unidad.comprometer(self)
         self._asignacion = _ConUnidad(unidad)
         self._estado = estado_siguiente
 
     def reasignar(self, unidad_nueva: Unidad):
         estado_siguiente = self._estado.reasignar()
         asignacion_anterior = self._asignacion
-        unidad_nueva.comprometer(self)              # si falla, la anterior sigue asignada y reservada
+        unidad_nueva.comprometer(self)
         asignacion_anterior.liberar(self._id)
         self._asignacion = _ConUnidad(unidad_nueva)
         self._estado = estado_siguiente
 
     def cancelar(self):
         estado_siguiente = self._estado.cancelar()
-        self._asignacion.liberar(self._id)          # sin unidad: no hace nada (Null Object)
+        self._asignacion.liberar(self._id)
         self._asignacion = _SinUnidad()
         self._estado = estado_siguiente
 
@@ -440,13 +434,13 @@ class Mision(ABC):
     def registrar_novedad(self, jefe_id: str, texto: str, fecha_hora: datetime):
         self._estado.permitir_novedad()
         self._asignacion.exigir_jefe(jefe_id)
-        novedad = Novedad(jefe_id, texto, fecha_hora)  # valida antes de tocar la lista
+        novedad = Novedad(jefe_id, texto, fecha_hora)
         self._novedades.append(novedad)
 
     def finalizar(self, jefe_id: str, resultado: ResultadoMision, tareas: str, fecha_hora: datetime):
         estado_siguiente = self._estado.finalizar()
         self._asignacion.exigir_jefe(jefe_id)
-        resultado_final = Resultado(resultado, tareas, fecha_hora)  # se valida antes de liberar la unidad
+        resultado_final = Resultado(resultado, tareas, fecha_hora)
         self._asignacion.liberar(self._id)
         self._resultado = resultado_final
         self._estado = estado_siguiente
@@ -458,8 +452,6 @@ class Mision(ABC):
 
     def es_exitosa(self):
         return self._estado.es_exitosa(self._resultado)
-
-    # ── Lectura ────────────────────────────────────────────────
 
     @property
     def id(self):
@@ -497,6 +489,7 @@ class Evacuacion(Mision):
     def crear(cls, objetivo: str, cantidad_personas: int | None, mision_id: str | None = None):
         return cls(objetivo, cantidad_personas, mision_id)
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def cantidad_personas(self):
         return self._cantidad_personas
@@ -505,7 +498,7 @@ class Evacuacion(Mision):
         vehiculo.verificar_evacuacion(self._cantidad_personas)
 
     def verificar_equipamiento(self, unidad: Unidad):
-        pass  # las evacuaciones no requieren equipamiento especializado (§5.5)
+        pass
 
 
 class Rescate(Mision):

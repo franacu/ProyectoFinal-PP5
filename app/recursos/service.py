@@ -29,7 +29,7 @@ class ServicioRecursos:
         return self._flota.cargar().unidades
 
     def unidad(self, unidad_id: str):
-        return self._flota.cargar().unidad(unidad_id)   # NoEncontrado → 404
+        return self._flota.cargar().unidad(unidad_id)
 
     # ── Altas ──────────────────────────────────────────────────
 

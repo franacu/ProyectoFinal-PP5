@@ -14,7 +14,7 @@ class Persona:
     def __init__(self, persona_id: str, nombre: str, competencias):
         if not hay_texto(persona_id) or not hay_texto(nombre):
             raise RecursoInvalido("La persona necesita identificación y nombre")
-        competencias = tuple(competencias)  # acepta lista o tupla y la guarda como tupla
+        competencias = tuple(competencias)
         if len(competencias) == 0:
             raise RecursoInvalido("La persona necesita al menos una competencia")
         for competencia in competencias:
@@ -24,6 +24,7 @@ class Persona:
         self._nombre = nombre
         self._competencias = competencias
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id

@@ -43,16 +43,14 @@ VERSION_ESQUEMA = 3
 
 
 def _de_v1_a_v2(documento: dict):
-    """Privada: la versión 1 no tenía misiones."""
     documento["misiones"] = []
     return documento
 
 
 def _de_v2_a_v3(documento: dict):
-    """Privada: la versión 2 guardaba la cantidad de personas dentro de "datos_del_tipo"."""
     misiones_migradas = []
     for mision in documento["misiones"]:
-        mision_migrada = dict(mision)                   # copia: el documento original no se toca
+        mision_migrada = dict(mision)
         datos_del_tipo = mision_migrada.pop("datos_del_tipo", {})
         mision_migrada["cantidad_personas"] = datos_del_tipo.get("cantidad_personas")
         misiones_migradas.append(mision_migrada)
@@ -64,17 +62,14 @@ _MIGRACIONES = {1: _de_v1_a_v2, 2: _de_v2_a_v3}  # privado: versión de origen �
 
 
 def _novedad_a_documento(novedad: Novedad):
-    """Privada."""
     return {"jefe_id": novedad.jefe_id, "texto": novedad.texto, "fecha_hora": novedad.fecha_hora}
 
 
 def _novedad_desde_documento(documento: Mapping):
-    """Privada."""
     return Novedad(documento["jefe_id"], documento["texto"], fecha_desde_documento(documento["fecha_hora"]))
 
 
 def _resultado_a_documento(resultado: Resultado | None):
-    """Privada."""
     if resultado is None:
         return None
     return {"resultado": resultado.resultado.value, "tareas": resultado.tareas,
@@ -82,7 +77,6 @@ def _resultado_a_documento(resultado: Resultado | None):
 
 
 def _resultado_desde_documento(documento: Mapping | None):
-    """Privada."""
     if documento is None:
         return None
     return Resultado(ResultadoMision(documento["resultado"]), documento["tareas"],
@@ -90,7 +84,6 @@ def _resultado_desde_documento(documento: Mapping | None):
 
 
 def _mision_a_documento(mision: VistaMision):
-    """Privada."""
     return {
         "_id": mision.id,
         "tipo": mision.tipo.value,
@@ -104,7 +97,6 @@ def _mision_a_documento(mision: VistaMision):
 
 
 def _mision_desde_documento(documento: Mapping, unidades: Mapping):
-    """Privada. La unidad se toma de la flota ya cargada (el mismo objeto, no una copia)."""
     unidad = None
     unidad_id = documento.get("unidad_id")
     if unidad_id is not None:
@@ -141,7 +133,6 @@ def a_documento(emergencia: Emergencia):
 
 
 def desde_documento(documento: Mapping, unidades: Mapping | None = None):
-    """`unidades`: las unidades de la flota cargada, por id (necesarias si hay misiones asignadas)."""
     if unidades is None:
         unidades = {}
     documento = migrar(documento, VERSION_ESQUEMA, _MIGRACIONES, "emergencias")

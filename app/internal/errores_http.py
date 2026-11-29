@@ -42,33 +42,27 @@ ERRORES_DE_CONFLICTO = (
 
 
 def _respuesta(codigo_http: int, error: Exception):
-    """Privada: el cuerpo de todas las respuestas de error. "error" lleva el nombre de la excepción."""
     return JSONResponse(status_code=codigo_http,
                         content={"detail": str(error), "error": error.__class__.__name__})
 
 
 def _no_encontrado(_request: Request, error: errores.ErrorDeDominio):
-    """Privada."""
     return _respuesta(status.HTTP_404_NOT_FOUND, error)
 
 
 def _prohibido(_request: Request, error: Exception):
-    """Privada: el recurso existe pero no le corresponde al usuario."""
     return _respuesta(status.HTTP_403_FORBIDDEN, error)
 
 
 def _conflicto(_request: Request, error: errores.ErrorDeDominio):
-    """Privada."""
     return _respuesta(status.HTTP_409_CONFLICT, error)
 
 
 def _dato_invalido(_request: Request, error: errores.ErrorDeDominio):
-    """Privada."""
     return _respuesta(status.HTTP_422_UNPROCESSABLE_CONTENT, error)
 
 
 def _esquema_incompatible(_request: Request, error: EsquemaIncompatible):
-    """Privada: un documento guardado que este código no sabe leer."""
     return _respuesta(status.HTTP_500_INTERNAL_SERVER_ERROR, error)
 
 

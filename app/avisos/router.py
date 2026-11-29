@@ -50,15 +50,14 @@ class Router:
         rutas.add_api_route("/{aviso_id}/aceptacion", self.aceptar, methods=["POST"], status_code=status.HTTP_201_CREATED)
 
     def registrar(self, datos: AvisoCrear, servicio: Servicio, usuario: Reportante) -> AvisoDetalle:
-        """El reportante es quien está autenticado: no se acepta en el cuerpo."""
         aviso = servicio.registrar(usuario.id, datos.ubicacion.a_dominio(), datos.tipo,
                                    datos.gravedad_estimada.a_dominio(), datos.descripcion)
         return AvisoDetalle.desde_dominio(aviso)
 
     def listar(self, servicio: Servicio, usuario: Lector, estado: EstadoAviso | None = None) -> list[AvisoDetalle]:
-        reportante_id = None                          # operador y supervisor ven todos
+        reportante_id = None
         if usuario.perfil is Perfil.REPORTANTE:
-            reportante_id = usuario.id                # PV01: el reportante ve solo los propios
+            reportante_id = usuario.id
         return [AvisoDetalle.desde_dominio(aviso) for aviso in servicio.listar(estado, reportante_id)]
 
     def obtener(self, aviso_id: str, servicio: Servicio, usuario: Lector) -> AvisoDetalle:
@@ -68,7 +67,6 @@ class Router:
 
     def emergencia(self, aviso_id: str, servicio: Servicio, emergencias: Emergencias,
                    usuario: Lector) -> EmergenciaResumen | EmergenciaDetalle:
-        """El reportante ve tipo, gravedad, ubicación y estado (§2.1); operador y supervisor, todo."""
         usuario.exigir_acceso_a(servicio.obtener(aviso_id).reportante_id)
         emergencia = emergencias.de_aviso(aviso_id)
         if usuario.perfil is Perfil.REPORTANTE:

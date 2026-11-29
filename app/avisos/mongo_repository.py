@@ -23,7 +23,7 @@ class RepositorioAvisosMongo:
         return desde_documento(documento)
 
     def listar(self, estado: EstadoAviso | None = None):
-        filtro = {}                                   # sin filtro: todos los avisos
+        filtro = {}
         if estado is not None:
             filtro = {"estado": estado.value}
         return [desde_documento(documento) for documento in self._coleccion.find(filtro).sort("registrado_en", 1)]

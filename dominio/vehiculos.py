@@ -29,10 +29,9 @@ class Vehiculo(ABC):
     @classmethod
     def crear(cls, vehiculo_id: str, condicion: CondicionOperativa,
               capacidad_evacuados: int | None):
-        """Crea un vehículo de esta clase. Por defecto la capacidad no se usa;
-        TransportePersonas redefine este método porque sí la necesita."""
         return cls(vehiculo_id, condicion)
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -43,7 +42,6 @@ class Vehiculo(ABC):
 
     @property
     def capacidad_evacuados(self):
-        """Por defecto un vehículo no tiene capacidad de evacuados (solo el transporte la tiene)."""
         return None
 
     @property
@@ -51,7 +49,6 @@ class Vehiculo(ABC):
         return self._condicion is CondicionOperativa.OPERATIVO
 
     def con_condicion(self, condicion: CondicionOperativa):
-        """Devuelve un vehículo nuevo, de la misma clase, con otra condición. Este no cambia."""
         return self.crear(self._id, condicion, self.capacidad_evacuados)
 
     def verificar_operativo(self):
@@ -87,6 +84,7 @@ class TransportePersonas(Vehiculo):
               capacidad_evacuados: int | None):
         return cls(vehiculo_id, capacidad_evacuados, condicion)
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def capacidad_evacuados(self):
         return self._capacidad_evacuados
@@ -102,11 +100,11 @@ class VehiculoRescate(Vehiculo):
     categoria = CategoriaVehiculo.VEHICULO_DE_RESCATE
 
     def verificar_rescate(self):
-        pass  # sirve para rescatar
+        pass
 
 
 class Ambulancia(Vehiculo):
     categoria = CategoriaVehiculo.AMBULANCIA
 
     def verificar_asistencia(self):
-        pass  # sirve para asistencia sanitaria
+        pass

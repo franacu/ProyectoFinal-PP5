@@ -8,21 +8,18 @@ from dominio.errores import DatoDeAvisoInvalido
 
 
 def hay_texto(valor):
-    """Verdadero si hay texto con contenido. Rechaza None, "" y un texto con solo espacios."""
     if not valor:
         return False
     return not valor.isspace()
 
 
 def es_entero_positivo(valor):
-    """Verdadero para 1, 2, 3... Rechaza 0, negativos, decimales, textos, None, True y False."""
     if valor is None or valor is True or valor is False:
         return False
     try:
         entero = int(valor)
     except (TypeError, ValueError):
         return False
-    # int("8") da 8, pero "8" no es igual a 8; int(2.5) da 2, pero 2.5 no es igual a 2.
     return entero == valor and entero > 0
 
 
@@ -35,6 +32,7 @@ class Ubicacion:
         self._direccion = direccion
         self._localidad = localidad
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def direccion(self):
         return self._direccion

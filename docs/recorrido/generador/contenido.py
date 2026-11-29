@@ -316,8 +316,8 @@ FLUJO = [
 ]
 
 CLASES = {
-    "id": "clases", "tipo": "fichas", "titulo": "Las clases", "minutos": 5, "estacion": "dominio",
-    "idea": "Qué pide el informe, en una línea, y cómo quedó cada clase del dominio.",
+    "id": "clases", "tipo": "fichas", "titulo": "Las clases", "minutos": 9, "estacion": "dominio",
+    "idea": "Qué pide el informe, en una línea, cómo quedó cada clase y sus métodos clave, línea por línea.",
     "items": [
         {"id": "sistema", "titulo": "El sistema en una pantalla", "vista": "flujo",
          "ficha": [
@@ -339,58 +339,6 @@ CLASES = {
                                        "_notas, _descarte, _registros"]],
              ["Métodos", ["agregar_nota()", "descartar()", "aceptar() → Emergencia", "restaurar() (desde la base)"]],
              ["Tema", "Encapsulamiento: solo @property de lectura, colecciones como tuple."],
-         ]},
-        {"id": "property", "titulo": "¿Por qué @property?",
-         "codigo": {"archivo": "dominio/aviso.py", "texto": "# ── Lectura (sin setters", "lineas": 48},
-         "ficha": [
-             ["Qué es", "@property es un decorador: convierte un método en algo que se lee como un atributo. "
-                        "Se escribe aviso.estado, sin paréntesis, pero por dentro se ejecuta el método estado(). "
-                        "La cátedra lo define así: «una propiedad se lee como atributo, pero ejecuta código de la "
-                        "clase» (clase 3, diap. 9)."],
-             ["El problema que resuelve", "Los datos del aviso se guardan en atributos privados, con guion bajo "
-                                          "(_estado, _notas). El guion bajo dice «esto es interno, no lo toques». "
-                                          "Pero desde afuera hace falta CONSULTAR esos datos: la API tiene que "
-                                          "mostrar el estado, el router arma el JSON con las notas. La propiedad "
-                                          "es la puerta de lectura: deja mirar, no deja cambiar."],
-             ["Por qué no hay setters", "Ninguna propiedad del proyecto tiene @x.setter. Entonces "
-                                        "aviso.estado = \"aceptado\" da AttributeError. La única forma de cambiar un "
-                                        "aviso es llamar a sus métodos (agregar_nota, descartar, aceptar), que "
-                                        "verifican las reglas antes de tocar nada. Es el ejemplo de la Cuenta de la "
-                                        "cátedra: el saldo se consulta, no se asigna (clase 3, diap. 7)."],
-             ["Tres usos en este proyecto", [
-                 "Lectura simple: id, reportante_id, descripcion → devuelven el atributo tal cual.",
-                 "Ocultar lo interno: estado devuelve el NOMBRE (EstadoAviso.PENDIENTE), no el objeto _Pendiente. "
-                 "Lo que hay adentro puede cambiar sin que cambie lo que se promete (clase 3, diap. 6 y 8).",
-                 "Proteger colecciones: notas y registros devuelven tuple(...), una copia que no se puede modificar "
-                 "(clase 3, diap. 13).",
-             ]],
-             ["¿Propiedad o método?", [
-                 "Propiedad: consulta barata, sin parámetros y sin cambiar nada → aviso.estado, vehiculo.operativo.",
-                 "Método: si recibe parámetros, cambia el objeto o cuesta caro → aviso.aceptar(...), "
-                 "unidad.tiene_persona(id).",
-                 "Es la tabla de la cátedra (clase 3, diap. 9).",
-             ]],
-             ["Cómo se prueba", "test_r2_notas_no_se_pueden_modificar_desde_afuera intenta "
-                                "aviso.notas.append(...) y espera AttributeError. Es el mismo test que muestra la "
-                                "cátedra con la comisión y sus inscriptos (clase 3, diap. 14)."],
-         ]},
-        {"id": "calculadas", "titulo": "Propiedades calculadas",
-         "codigo": {"archivo": "dominio/vehiculos.py", "texto": "def capacidad_evacuados(self):", "lineas": 9},
-         "ficha": [
-             ["Qué son", "Propiedades que no devuelven un atributo guardado, sino un valor que se CALCULA en el "
-                         "momento a partir de otros. Para quien las usa son iguales a cualquier propiedad."],
-             ["Por qué no guardarlas", "Si operativo fuera un atributo True/False, habría que acordarse de "
-                                       "actualizarlo cada vez que cambia la condición. Como se calcula, nunca queda "
-                                       "desactualizado: «el dato derivado no se guarda» (clase 3, diap. 10)."],
-             ["Dónde hay en el proyecto", [
-                 "Vehiculo.operativo y Equipo.operativo: ¿la condición es OPERATIVO?",
-                 "Resultado.satisfactorio: ¿el resultado es SATISFACTORIO?",
-                 "Emergencia.clave_de_prioridad: (gravedad, fecha) para ordenar.",
-                 "Vehiculo.capacidad_evacuados: None en la base; TransportePersonas la redefine.",
-             ]],
-             ["Propiedades y herencia", "Una propiedad se puede redefinir en una subclase, igual que un método: "
-                                        "es el default en la base que pide la cátedra en lugar de usar getattr "
-                                        "(clase 3, diap. 40)."],
          ]},
         {"id": "nota", "titulo": "Nota y Descarte",
          "codigo": {"archivo": "dominio/aviso.py", "clases": ["Nota", "Descarte"]},
@@ -674,21 +622,6 @@ LINEAS = {
         ("self._registros = [primer_registro]", "Se crea el historial con su primer registro, «aviso registrado» (§9)."),
         ("def notas(self):", "Se declara la propiedad notas, que devuelve una tupla. Una tupla no tiene append: desde afuera nadie puede agregar una nota salteándose las reglas."),
     ],
-    "clases-property": [
-        ("@property", "Se pone el decorador @property arriba del método: desde ahora id se lee como un atributo, aviso.id, sin paréntesis."),
-        ("return self._id", "Lectura simple: devuelve el atributo privado tal cual. Como no hay setter, aviso.id = \"otro\" da AttributeError."),
-        ("return self._estado.nombre", "No devuelve el objeto estado (_Pendiente), sino su nombre (EstadoAviso.PENDIENTE). Afuera nadie puede llamar a los métodos del estado ni reemplazarlo."),
-        ("return tuple(self._notas)", "Devuelve una tupla nueva con las notas: si alguien intenta aviso.notas.append(...), da AttributeError. Para agregar hay que llamar a agregar_nota()."),
-        ("return self._descarte", "Devuelve el Descarte o None. No hace falta copiarlo: Descarte es un objeto valor y no se puede modificar."),
-        ("return tuple(self._registros)", "Lo mismo para el historial: se puede leer, no alterar (§9, PV17)."),
-    ],
-    "clases-calculadas": [
-        ("def capacidad_evacuados(self):", "Propiedad en la base Vehiculo: devuelve None. Es el valor por defecto para los vehículos que no transportan evacuados."),
-        ("return None", "Así nadie tiene que preguntar «¿este vehículo tiene capacidad?» con getattr: todos responden, y la mayoría dice None."),
-        ("def operativo(self):", "Propiedad calculada: no hay ningún atributo _operativo guardado."),
-        ("return self._condicion is CondicionOperativa.OPERATIVO", "Se calcula cada vez que se lee, comparando la condición actual: nunca queda desactualizada."),
-        ("return self._capacidad_evacuados", "TransportePersonas redefine la propiedad y devuelve su capacidad real: una propiedad se hereda y se redefine como un método."),
-    ],
     "clases-nota": [
         ("raise NotaInvalida(\"La nota no puede estar vacía\")", "El constructor valida el texto: si viene vacío, lanza NotaInvalida y la nota nunca se crea."),
         ("self._texto = texto", "Se guardan los datos en atributos privados, una sola vez."),
@@ -743,7 +676,7 @@ LINEAS = {
         ("def verificar_rescate(self):", "Por defecto el vehículo lanza VehiculoIncompatible: no sirve para rescatar, salvo que su clase lo redefina."),
         ("super().__init__(vehiculo_id, condicion)", "TransportePersonas valida su capacidad y después llama al constructor de la base con super().__init__()."),
         ("if cantidad_personas > self._capacidad_evacuados:", "PV06: si hay más personas que plazas, lanza VehiculoIncompatible. 8 personas no entran en un transporte de 6."),
-        ("pass  # sirve para rescatar", "VehiculoRescate redefine verificar_rescate() sin hacer nada (pass): sirve para rescatar. No hay ningún if que compare categorías."),
+        ("class VehiculoRescate >> pass", "VehiculoRescate redefine verificar_rescate() sin hacer nada (pass): sirve para rescatar. No hay ningún if que compare categorías."),
     ],
     "clases-flota": [
         ("self._bases = {}", "Se crean los diccionarios de bases y unidades: la flota es la única que ve todas las unidades a la vez."),
@@ -795,7 +728,7 @@ LINEAS = {
     ],
     "relaciones-r-unidad": [
         ("class _SinUnidad(_Asignacion):", "Se declara _SinUnidad (Null Object): «no tener unidad» también es un objeto, con los mismos métodos que una unidad."),
-        ("pass  # no hay unidad que liberar", "Liberar sin unidad no hace nada (pass): así no hace falta preguntar `if unidad is None`."),
+        ("class _SinUnidad >> pass", "Liberar sin unidad no hace nada (pass): así no hace falta preguntar `if unidad is None`."),
         ("raise NoEsJefeDeLaUnidad(\"La misión no tiene una unidad asignada\")", "Sin unidad nadie es su jefe: exigir_jefe() lanza NoEsJefeDeLaUnidad."),
         ("self._unidad = unidad", "_ConUnidad guarda la unidad real: esta es la asociación Misión → Unidad."),
         ("self._unidad.liberar(mision_id)", "Se llama a liberar() de la unidad real: la misión le delega el trabajo."),
@@ -811,8 +744,8 @@ LINEAS = {
         ("self._vehiculo = vehiculo", "Se guarda exactamente un vehículo; se reemplaza con cambiar_vehiculo(), no se borra."),
     ],
     "relaciones-r-herencia-vehiculo": [
-        ("pass  # sirve para rescatar", "VehiculoRescate redefine verificar_rescate() sin hacer nada: sirve para rescatar."),
-        ("pass  # sirve para asistencia sanitaria", "Ambulancia redefine verificar_asistencia(). Para rescatar no redefine nada, así que usa el de la base, que rechaza."),
+        ("class VehiculoRescate >> pass", "VehiculoRescate redefine verificar_rescate() sin hacer nada: sirve para rescatar."),
+        ("class Ambulancia >> pass", "Ambulancia redefine verificar_asistencia(). Para rescatar no redefine nada, así que usa el de la base, que rechaza."),
     ],
     "relaciones-r-historial": [
         ("self._registros = [primer_registro]", "Se crea la lista de registros con el primero: la relación es 1..* y el historial solo crece."),
@@ -859,4 +792,201 @@ EXPLICACION_DE_PRUEBA = [
     ("assert_rechazada_sin_cambios(", "Se llama a assert_rechazada_sin_cambios(), que verifica que, además del rechazo, no cambió nada (PV18)."),
     ("asignar_rechazada_sin_cambios(", "Se llama a una función de ayuda que verifica el rechazo y que no cambió nada (PV18)."),
     ("assert ", "Se usa assert para verificar el resultado esperado: si no se cumple, el test falla."),
+]
+
+
+# ══ Métodos clave: una ficha por método, explicado línea por línea ══
+# Se muestran en «Las clases», justo después de la ficha de su clase (DESPUES_DE).
+
+METODOS = [
+    {"despues_de": "aviso", "id": "aviso-agregar-nota", "titulo": "Aviso · agregar_nota()", "recorrido": "A2",
+     "codigo": {"archivo": "dominio/aviso.py", "metodos": ["Aviso.agregar_nota"]},
+     "ficha": [
+         ["Para qué", "El reportante agrega información a su aviso mientras todavía está pendiente (R2)."],
+         ["Qué recibe", ["autor_id: quién escribe la nota (sale del token)", "texto: lo que agrega",
+                         "fecha_hora: cuándo (la pasa el servicio)"]],
+         ["Dónde se usa", "POST /avisos/{aviso_id}/notas → Router.agregar_nota → ServicioAvisos.agregar_nota → "
+                          "aviso.agregar_nota()."],
+         ["Cómo funciona", "Primero verifica todo (estado, autor, datos de la nota) y recién al final modifica el aviso."],
+     ],
+     "lineas": [
+         ("self._estado.permitir_nota()", "Se le pregunta al estado si admite notas. _Pendiente no hace nada; _Aceptado y _Descartado lanzan AvisoNoPendiente (409)."),
+         ("if autor_id != self._reportante_id:", "Se compara quién escribe con el reportante del aviso."),
+         ("raise NotaDeOtroAutor(", "Si no es el mismo, se lanza NotaDeOtroAutor: la API responde 403."),
+         ("nota = Nota(autor_id, texto, fecha_hora)", "Se crea la Nota. Su constructor valida el texto: si está vacío lanza NotaInvalida y no se sigue."),
+         ("registro = Registro(autor_id, fecha_hora, Operacion.NOTA_AGREGADA", "Se arma el registro para el historial (§9)."),
+         ("self._notas.append(nota)", "Recién acá cambia el aviso: se agrega la nota a la lista privada."),
+         ("self._registros.append(registro)", "Se agrega el registro al historial."),
+         ("return nota", "Devuelve la nota creada; el router la convierte en JSON."),
+     ]},
+    {"despues_de": "aviso-agregar-nota", "id": "aviso-descartar", "titulo": "Aviso · descartar()",
+     "codigo": {"archivo": "dominio/aviso.py", "metodos": ["Aviso.descartar"]},
+     "ficha": [
+         ["Para qué", "El operador decide que el aviso no amerita una emergencia y lo descarta con una justificación (R4)."],
+         ["Qué recibe", ["operador_id: quién descarta", "justificacion: por qué (obligatoria)", "fecha_hora: cuándo"]],
+         ["Dónde se usa", "POST /avisos/{aviso_id}/descarte → Router.descartar → ServicioAvisos.descartar → aviso.descartar()."],
+     ],
+     "lineas": [
+         ("estado_siguiente = self._estado.descartar()", "Se le pide al estado el siguiente: _Pendiente devuelve _Descartado(); los otros lanzan AvisoNoPendiente. Se guarda en una variable, todavía no se asigna."),
+         ("descarte = Descarte(operador_id, justificacion, fecha_hora)", "Se crea el Descarte. Si la justificación está vacía, lanza JustificacionVacia y el aviso queda igual."),
+         ("registro = Registro(operador_id, fecha_hora, Operacion.AVISO_DESCARTADO,", "Se arma el registro con la justificación en el detalle."),
+         ("self._descarte = descarte", "Recién ahora cambia el aviso: se guarda el descarte…"),
+         ("self._estado = estado_siguiente", "…se pasa al estado descartado…"),
+         ("self._registros.append(registro)", "…y se agrega el registro al historial."),
+     ]},
+    {"despues_de": "aviso-descartar", "id": "aviso-aceptar", "titulo": "Aviso · aceptar()", "recorrido": "A3",
+     "codigo": {"archivo": "dominio/aviso.py", "metodos": ["Aviso.aceptar"]},
+     "ficha": [
+         ["Para qué", "El operador acepta el aviso: confirma o corrige el tipo y la gravedad, y del aviso nace UNA "
+                      "emergencia (§2.2, §7.1). Los datos originales del aviso no se pisan."],
+         ["Qué recibe", ["operador_id: quién acepta (sale del token)",
+                         "tipo y gravedad: los CONFIRMADOS por el operador",
+                         "fecha_hora: el momento de aceptación (después desempata la prioridad)"]],
+         ["Qué devuelve", "La Emergencia nueva. El servicio la guarda en la colección emergencias."],
+         ["Dónde se usa", "POST /avisos/{aviso_id}/aceptacion → Router.aceptar → ServicioAvisos.aceptar → "
+                          "aviso.aceptar(). Se ve ejecutarse en el recorrido A3."],
+         ["Cómo funciona", "Tres pasos: 1) preguntarle al estado, 2) crear la emergencia, 3) recién ahí cambiar el aviso."],
+     ],
+     "lineas": [
+         ("estado_siguiente = self._estado.aceptar()", "Paso 1. Se le pregunta al estado: _Pendiente devuelve _Aceptado(); si ya estaba aceptado o descartado lanza AvisoNoPendiente (409). Se guarda en una variable: el aviso todavía no cambió."),
+         ("emergencia = Emergencia(self._id", "Paso 2. Se llama al constructor de Emergencia con los datos del aviso (id, reportante, ubicación) y los confirmados (tipo, gravedad). Si algo no es válido, Emergencia lanza y el aviso sigue pendiente."),
+         ("registro = Registro(operador_id, fecha_hora, Operacion.AVISO_ACEPTADO,", "Se arma el registro del historial, con el aviso y la emergencia como recursos afectados."),
+         ("self._estado = estado_siguiente", "Paso 3. Recién ahora cambia el aviso: pasa a aceptado. Un segundo aceptar() ya va a encontrar _Aceptado."),
+         ("self._registros.append(registro)", "Se agrega el registro al historial del aviso."),
+         ("return emergencia", "Se devuelve la emergencia. El aviso no la guarda: la relación es de dependencia."),
+     ]},
+    {"despues_de": "emergencia", "id": "emergencia-crear-mision", "titulo": "Emergencia · crear_mision()", "recorrido": "B1",
+     "codigo": {"archivo": "dominio/emergencia.py", "metodos": ["Emergencia.crear_mision"]},
+     "ficha": [
+         ["Para qué", "El operador agrega una misión a la emergencia (§2.2)."],
+         ["Qué recibe", "La misión ya creada por la fábrica (crear_mision en fabricas.py), el operador y la fecha."],
+         ["Dónde se usa", "POST /emergencias/{id}/misiones → ServicioEmergencias.crear_mision → emergencia.crear_mision()."],
+     ],
+     "lineas": [
+         ("self._estado.permitir_modificaciones()", "Se le pregunta al estado: si la emergencia está cerrada, lanza EmergenciaCerrada."),
+         ("mision.verificar_situacion(self._tipo)", "Se le pregunta a la misión si sirve para este tipo de situación (§6.4). Una evacuación en un accidente vial se rechaza acá."),
+         ("registro = Registro(operador_id, fecha_hora, Operacion.MISION_CREADA,", "Se arma el registro del historial."),
+         ("self._misiones[mision.id] = mision", "Se guarda la misión en el diccionario privado: desde ahora vive dentro de la emergencia."),
+         ("self._registros.append(registro)", "Se agrega el registro."),
+     ]},
+    {"despues_de": "emergencia-crear-mision", "id": "emergencia-asignar", "titulo": "Emergencia · asignar_mision()", "recorrido": "C3",
+     "codigo": {"archivo": "dominio/emergencia.py", "metodos": ["Emergencia.asignar_mision"]},
+     "ficha": [
+         ["Para qué", "El operador asigna una unidad a una misión. La emergencia es la puerta: nadie asigna una misión sin pasar por acá."],
+         ["Qué recibe", ["mision_id: la misión", "unidad: la unidad elegida, ya buscada en la flota", "operador_id y fecha_hora"]],
+         ["Dónde se usa", "POST /emergencias/{id}/misiones/{mision_id}/asignacion → ServicioEmergencias.asignar → acá."],
+     ],
+     "lineas": [
+         ("self._estado.permitir_modificaciones()", "La emergencia tiene que estar abierta."),
+         ("mision = self._buscar_mision(mision_id)", "Se busca la misión en el diccionario; si no está, NoEncontrado (404)."),
+         ("registro = Registro(operador_id, fecha_hora, Operacion.MISION_ASIGNADA,", "Se prepara el registro."),
+         ("mision.asignar(unidad)", "Se delega en la misión, que verifica su estado y le pide a la unidad que se comprometa. Si algo falla, la excepción sale de acá y no se registra nada."),
+         ("self._registros.append(registro)", "Solo si la asignación salió bien, se agrega el registro."),
+     ]},
+    {"despues_de": "emergencia-asignar", "id": "emergencia-cerrar", "titulo": "Emergencia · cerrar()", "recorrido": "D5",
+     "codigo": {"archivo": "dominio/emergencia.py", "metodos": ["_Abierta.cerrar", "Emergencia.cerrar"]},
+     "ficha": [
+         ["Para qué", "El supervisor cierra la emergencia cuando ya no queda nada en curso (§7.2)."],
+         ["Regla", "Ninguna misión puede estar pendiente, asignada o en ejecución, y al menos una tiene que haber terminado satisfactoria."],
+         ["Dónde se usa", "POST /emergencias/{id}/cierre → ServicioEmergencias.cerrar → emergencia.cerrar() → _Abierta.cerrar()."],
+     ],
+     "lineas": [
+         ("estado_siguiente = self._estado.cerrar(list(self._misiones.values()))", "Emergencia.cerrar le pasa todas sus misiones al estado. Si está abierta, corre _Abierta.cerrar (arriba)."),
+         ("mision.verificar_concluida()", "A cada misión se le pregunta si concluyó. Las pendientes, asignadas o en ejecución lanzan MisionSinConcluir."),
+         ("hay_una_exitosa = False", "Se arranca suponiendo que ninguna fue exitosa."),
+         ("if mision.es_exitosa():", "Se le pregunta a cada misión. Solo una finalizada con resultado satisfactorio dice que sí."),
+         ("raise SinMisionExitosa(", "Si ninguna fue exitosa, no se cierra."),
+         ("return _Cerrada()", "Todo bien: el estado siguiente es _Cerrada."),
+         ("self._estado = estado_siguiente", "Recién ahora la emergencia queda cerrada."),
+     ]},
+    {"despues_de": "mision", "id": "mision-asignar", "titulo": "Misión · asignar()",
+     "codigo": {"archivo": "dominio/mision.py", "metodos": ["Mision.asignar"]},
+     "ficha": [
+         ["Para qué", "Vincula la misión con una unidad. Lo llama Emergencia.asignar_mision."],
+         ["Cómo funciona", "Cuatro líneas: estado, compromiso de la unidad, guardar la unidad, cambiar el estado."],
+     ],
+     "lineas": [
+         ("estado_siguiente = self._estado.asignar()", "Solo una misión pendiente se asigna: _Pendiente devuelve _Asignada(); los otros estados lanzan MisionEnEstadoInvalido."),
+         ("unidad.comprometer(self)", "Se le pide a la unidad que se comprometa: verifica las 7 condiciones de §8.2. Si alguna falla, lanza y la misión sigue pendiente."),
+         ("self._asignacion = _ConUnidad(unidad)", "Se reemplaza _SinUnidad por _ConUnidad: desde ahora la misión conoce su unidad."),
+         ("self._estado = estado_siguiente", "La misión pasa a asignada."),
+     ]},
+    {"despues_de": "mision-asignar", "id": "mision-finalizar", "titulo": "Misión · finalizar()", "recorrido": "D4",
+     "codigo": {"archivo": "dominio/mision.py", "metodos": ["Mision.finalizar"]},
+     "ficha": [
+         ["Para qué", "El jefe de la unidad informa el resultado y las tareas, y la unidad queda libre (§2.3)."],
+         ["Dónde se usa", "POST …/misiones/{id}/finalizacion → Emergencia.finalizar_mision → acá."],
+     ],
+     "lineas": [
+         ("estado_siguiente = self._estado.finalizar()", "Solo se finaliza una misión en ejecución."),
+         ("self._asignacion.exigir_jefe(jefe_id)", "Se verifica que quien finaliza sea el jefe de ESA unidad (si no, 403)."),
+         ("resultado_final = Resultado(resultado, tareas, fecha_hora)", "Se crea el Resultado: si faltan las tareas, lanza y no se libera nada."),
+         ("self._asignacion.liberar(self._id)", "Se libera la unidad: _ConUnidad le pide a la unidad que suelte la misión."),
+         ("self._resultado = resultado_final", "Se guarda el resultado."),
+         ("self._estado = estado_siguiente", "La misión pasa a finalizada."),
+     ]},
+    {"despues_de": "unidad", "id": "unidad-comprometer", "titulo": "Unidad · comprometer()", "recorrido": "C3",
+     "codigo": {"archivo": "dominio/unidad.py", "metodos": ["Unidad.comprometer"]},
+     "ficha": [
+         ["Para qué", "Es el corazón de la asignación: verifica que la unidad pueda hacer la misión y, si puede, la reserva (§8.2)."],
+         ["Qué recibe", "La misión. La unidad sabe qué tiene; la misión sabe qué pide."],
+         ["Dónde se usa", "Lo llama Mision.asignar (y reasignar). Se ve en los recorridos C1, C2 y C3."],
+         ["Cómo funciona", "Siete pasos en orden. Si uno falla, lanza su excepción y la unidad queda como estaba."],
+     ],
+     "lineas": [
+         ("self._condicion.verificar_habilitada()", "1. ¿Está habilitada? En mantenimiento o fuera de servicio lanza UnidadNoHabilitada (State)."),
+         ("if self._mision_id is not None:", "2. ¿Está libre? Si ya tiene una misión…"),
+         ("raise UnidadOcupada(", "…lanza UnidadOcupada: una unidad, una misión a la vez (PV10)."),
+         ("self._vehiculo.verificar_operativo()", "3. ¿El vehículo está operativo?"),
+         ("mision.verificar_vehiculo(self._vehiculo)", "4. ¿El vehículo sirve para ESTA misión? Doble despacho: la misión le pregunta al vehículo (PV08)."),
+         ("mision.verificar_personal(self.personal)", "5. ¿Hay personas distintas para cada puesto? (PV06, PV07)."),
+         ("mision.verificar_equipamiento(self)", "6. ¿Tiene el equipo operativo que pide la misión? (PV09)."),
+         ("self._mision_id = mision.id", "7. Pasó todo: se guarda el id de la misión. Esta es la línea donde la unidad queda reservada."),
+     ]},
+    {"despues_de": "unidad-comprometer", "id": "unidad-retirar", "titulo": "Unidad · retirar_personal()", "recorrido": "C4",
+     "codigo": {"archivo": "dominio/unidad.py", "metodos": ["Unidad.retirar_personal"]},
+     "ficha": [
+         ["Para qué", "El responsable de recursos saca a una persona de la unidad (§2.4)."],
+         ["Dónde se usa", "DELETE /unidades/{unidad_id}/personal/{persona_id} → ServicioRecursos.retirar_personal → acá."],
+     ],
+     "lineas": [
+         ("self._exigir_modificable()", "Si la unidad tiene una misión, lanza UnidadComprometida: no se modifica (§8.4, recorrido C4)."),
+         ("if persona_id not in self._personal:", "¿La persona pertenece a la unidad? Se busca su id en el diccionario."),
+         ("raise NoEncontrado(", "Si no está, 404."),
+         ("if persona_id == self._jefe_id:", "El jefe no se puede retirar: la unidad siempre necesita jefe."),
+         ("registro = Registro(actor_id, fecha_hora, Operacion.PERSONAL_RETIRADO,", "Se prepara el registro."),
+         ("del self._personal[persona_id]", "Recién acá se saca a la persona del diccionario."),
+         ("self._registros.append(registro)", "Se agrega el registro al historial de la unidad."),
+     ]},
+    {"despues_de": "flota", "id": "flota-incorporar", "titulo": "Flota · incorporar_personal()",
+     "codigo": {"archivo": "dominio/flota.py", "metodos": ["Flota.incorporar_personal", "Flota._exigir_persona_libre"]},
+     "ficha": [
+         ["Para qué", "Sumar una persona a una unidad sin que quede en dos unidades a la vez (§5.2)."],
+         ["Por qué lo hace la Flota", "Una unidad solo ve su propio personal. La Flota ve todas las unidades: es la única que puede saber si la persona ya está en otra."],
+     ],
+     "lineas": [
+         ("unidad = self.unidad(unidad_id)", "Se busca la unidad; si no existe, 404."),
+         ("self._exigir_persona_libre(persona.id, unidad_id)", "Se verifica que la persona no esté en ninguna OTRA unidad."),
+         ("unidad.incorporar_personal(persona, actor_id, fecha_hora)", "Recién ahí se le pide a la unidad que la incorpore (que a su vez verifica no estar comprometida)."),
+         ("for unidad in self._unidades.values():", "_exigir_persona_libre recorre todas las unidades…"),
+         ("if unidad.id != salvo_unidad_id and unidad.tiene_persona(persona_id):", "…salteando la unidad destino, y les pregunta si tienen a la persona…"),
+         ("raise RecursoDuplicado(", "…si alguna la tiene, RecursoDuplicado (409)."),
+     ]},
+    {"despues_de": "recursos", "id": "distribucion", "titulo": "existe_distribucion()", "recorrido": "C3",
+     "codigo": {"archivo": "dominio/distribucion.py", "funciones": ["existe_distribucion", "_sin_la_persona"]},
+     "ficha": [
+         ["Para qué", "Responde si se pueden cubrir todos los puestos de una misión con personas DISTINTAS (§5.3)."],
+         ["Ejemplo (PV07)", "Rescate pide conducción, rescate, rescate. Ana (conducción + rescate), Bruno (conducción) y Carla (rescate): Bruno conduce, Ana y Carla rescatan."],
+         ["Cómo piensa", "Toma el primer puesto y prueba con cada persona que sabe hacerlo; para cada prueba, se pregunta lo mismo con los puestos y las personas que quedan. Si alguna prueba funciona, existe."],
+     ],
+     "lineas": [
+         ("if len(puestos) == 0:", "Si no quedan puestos por cubrir…"),
+         ("return True", "…ya está: se pudo."),
+         ("primer_puesto = puestos[0]", "Se toma el primer puesto pendiente."),
+         ("puestos_restantes = puestos[1:]", "Y se separan los que quedan."),
+         ("if persona.tiene(primer_puesto):", "Para cada persona: ¿sabe hacer este puesto?"),
+         ("personas_restantes = _sin_la_persona(personas, indice)", "Si sabe, se la saca de la lista: no puede cubrir dos puestos."),
+         ("if existe_distribucion(puestos_restantes, personas_restantes):", "Se repite la misma pregunta con lo que queda (la función se llama a sí misma)."),
+         ("return False", "Nadie pudo cubrir el primer puesto: no existe la distribución."),
+     ]},
 ]

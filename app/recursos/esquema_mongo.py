@@ -54,7 +54,7 @@ def persona_desde_documento(documento: Mapping):
 
 def vehiculo_a_documento(vehiculo: Vehiculo):
     documento = {"id": vehiculo.id, "categoria": vehiculo.categoria.value, "condicion": vehiculo.condicion.value}
-    if vehiculo.capacidad_evacuados is not None:       # solo el transporte de personas la tiene
+    if vehiculo.capacidad_evacuados is not None:
         documento["capacidad_evacuados"] = vehiculo.capacidad_evacuados
     return documento
 
@@ -64,7 +64,7 @@ def vehiculo_desde_documento(documento: Mapping):
         CategoriaVehiculo(documento["categoria"]),
         documento["id"],
         CondicionOperativa(documento["condicion"]),
-        documento.get("capacidad_evacuados"),           # None si el vehículo no la tiene
+        documento.get("capacidad_evacuados"),
     )
 
 
@@ -93,7 +93,7 @@ def base_desde_documento(documento: Mapping):
 def unidad_a_documento(unidad: Unidad):
     personal_sin_el_jefe = []
     for persona in unidad.personal:
-        if persona.id != unidad.jefe.id:                # el jefe se guarda aparte, en "jefe"
+        if persona.id != unidad.jefe.id:
             personal_sin_el_jefe.append(persona_a_documento(persona))
     return {
         "_id": unidad.id,

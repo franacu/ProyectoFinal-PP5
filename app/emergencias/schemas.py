@@ -99,7 +99,6 @@ class MisionDelJefe(MisionDetalle):
 
 
 def _novedades_detalle(mision: VistaMision):
-    """Privada."""
     novedades = []
     for novedad in mision.novedades:
         novedades.append(NovedadDetalle(jefe_id=novedad.jefe_id, texto=novedad.texto,
@@ -108,7 +107,6 @@ def _novedades_detalle(mision: VistaMision):
 
 
 def _resultado_detalle(mision: VistaMision):
-    """Privada."""
     if mision.resultado is None:
         return None
     return ResultadoDetalle(resultado=mision.resultado.resultado, tareas=mision.resultado.tareas,

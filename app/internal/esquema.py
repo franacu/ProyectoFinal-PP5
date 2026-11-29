@@ -22,11 +22,6 @@ class EsquemaIncompatible(Exception):
 
 
 def migrar(documento: Mapping, version_actual: int, migraciones: dict, coleccion: str):
-    """Lleva un documento de su versión a la actual.
-
-    `migraciones` es un diccionario: a cada versión n le corresponde la función que
-    transforma un documento de la versión n a la n + 1.
-    """
     documento = dict(documento)
     version = documento.get("version", 1)
     if version > version_actual:
@@ -45,7 +40,6 @@ def migrar(documento: Mapping, version_actual: int, migraciones: dict, coleccion
 # ── Conversores compartidos ──────────────────────────────────
 
 def fecha_desde_documento(valor: datetime):
-    """Mongo guarda en UTC. Si el cliente devuelve la fecha sin zona, se le asigna UTC."""
     if valor.tzinfo is None:
         return valor.replace(tzinfo=UTC)
     return valor

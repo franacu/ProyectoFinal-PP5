@@ -29,7 +29,7 @@ class RepositorioFlotaEnMemoria:
         return self._flota
 
     def guardar_base(self, base: BaseOperativa):
-        pass  # la flota en memoria ya la contiene
+        pass
 
     def guardar_unidad(self, unidad: Unidad):
         pass

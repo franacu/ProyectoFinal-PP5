@@ -33,7 +33,6 @@ class ServicioAvisos:
         return aviso
 
     def listar(self, estado: EstadoAviso | None = None, reportante_id: str | None = None):
-        """`reportante_id`: si se indica, solo los avisos de ese reportante."""
         avisos = self._avisos.listar(estado)
         if reportante_id is None:
             return avisos
@@ -64,9 +63,6 @@ class ServicioAvisos:
     def aceptar(self, aviso_id: str, operador_id: str, tipo: TipoSituacion, gravedad: Gravedad):
         aviso = self.obtener(aviso_id)
         emergencia = aviso.aceptar(operador_id, tipo, gravedad, self._reloj())
-        # Dos escrituras: primero la emergencia, después el aviso. Si la base fallara
-        # entre ambas, el aviso seguiría pendiente. Unirlas en una transacción de Mongo
-        # (requiere replica set) queda previsto para una etapa posterior.
         self._emergencias.guardar(emergencia)
         self._avisos.guardar(aviso)
         return emergencia

@@ -71,6 +71,7 @@ class Registro:
         self._recursos = tuple(recursos)
         self._detalle = detalle_en_texto
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def actor_id(self):
         return self._actor_id
@@ -89,9 +90,7 @@ class Registro:
 
     @property
     def detalle(self):
-        """Copia del detalle: modificarla no cambia el registro."""
         return dict(self._detalle)
 
     def dato(self, clave: str):
-        """Valor del detalle para una clave (p. ej. 'unidad_anterior'); None si no está."""
         return self._detalle.get(clave)

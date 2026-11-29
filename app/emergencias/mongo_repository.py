@@ -8,7 +8,6 @@ from dominio.flota import Flota
 
 
 def _unidades_por_id(flota: Flota | None):
-    """Privada: las unidades de la flota en un diccionario cuya clave es el id."""
     unidades = {}
     if flota is not None:
         for unidad in flota.unidades:

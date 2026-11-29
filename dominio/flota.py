@@ -25,6 +25,7 @@ class BaseOperativa:
         self._nombre = nombre
         self._ubicacion = ubicacion
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -40,12 +41,11 @@ class BaseOperativa:
 
 class Flota:
     def __init__(self):
-        self._bases = {}   # clave: id de la base
-        self._unidades = {}       # clave: id de la unidad
+        self._bases = {}
+        self._unidades = {}
 
     @classmethod
     def restaurar(cls, bases: tuple, unidades: tuple):
-        """Reconstruye la flota guardada verificando otra vez la unicidad de recursos (§5.2)."""
         flota = cls()
         for base in bases:
             flota.registrar_base(base)
@@ -64,6 +64,7 @@ class Flota:
 
     # ── Consulta ───────────────────────────────────────────────
 
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def bases(self):
         return tuple(self._bases.values())
@@ -101,7 +102,7 @@ class Flota:
         self._exigir_vehiculo_libre(unidad.vehiculo.id, None)
         for equipo in unidad.equipamiento:
             self._exigir_equipo_libre(equipo.id, None)
-        unidad.registrar_alta(actor_id, fecha_hora)  # si falla, la flota no cambió
+        unidad.registrar_alta(actor_id, fecha_hora)
         self._unidades[unidad.id] = unidad
 
     # ── Cambios que necesitan mirar a las demás unidades ───────
@@ -125,19 +126,16 @@ class Flota:
     # `salvo_unidad_id`: la unidad que se está modificando no se compara consigo misma.
 
     def _exigir_persona_libre(self, persona_id: str, salvo_unidad_id: str | None):
-        """Privado: lanza RecursoDuplicado si la persona ya integra OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.tiene_persona(persona_id):
                 raise RecursoDuplicado(f"{persona_id} ya integra la unidad {unidad.id}")
 
     def _exigir_vehiculo_libre(self, vehiculo_id: str, salvo_unidad_id: str | None):
-        """Privado: lanza RecursoDuplicado si el vehículo ya está en OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.usa_vehiculo(vehiculo_id):
                 raise RecursoDuplicado(f"El vehículo {vehiculo_id} ya está en la unidad {unidad.id}")
 
     def _exigir_equipo_libre(self, equipo_id: str, salvo_unidad_id: str | None):
-        """Privado: lanza RecursoDuplicado si el equipo ya está en OTRA unidad."""
         for unidad in self._unidades.values():
             if unidad.id != salvo_unidad_id and unidad.tiene_equipo(equipo_id):
                 raise RecursoDuplicado(f"El equipo {equipo_id} ya está en la unidad {unidad.id}")

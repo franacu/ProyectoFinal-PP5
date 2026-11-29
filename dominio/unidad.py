@@ -44,7 +44,7 @@ class _Condicion(ABC):
 
     @abstractmethod
     def verificar_habilitada(self):
-        """No hace nada si la unidad puede recibir misiones; si no, lanza UnidadNoHabilitada."""
+        ...
 
 
 class _Habilitada(_Condicion):
@@ -92,11 +92,9 @@ class Unidad:
             raise RecursoInvalido("La unidad necesita identificación y base operativa")
         if jefe is None or vehiculo is None:
             raise RecursoInvalido("La unidad necesita un jefe y un vehículo")
-        # El jefe integra la dotación: se guarda junto con el resto del personal.
         dotacion = [jefe]
         for persona in personal:
             dotacion.append(persona)
-        # Diccionarios por id: así "¿esta persona está en la unidad?" es preguntar por la clave.
         personal_por_id = {}
         for persona in dotacion:
             if persona.id in personal_por_id:
@@ -131,11 +129,6 @@ class Unidad:
         mision_comprometida_id: str | None,
         registros: tuple,
     ):
-        """Reconstruye una unidad guardada. Recibe solo objetos del dominio.
-
-        La lectura de la base la resuelve el esquema de persistencia. `personal` es la
-        dotación sin el jefe (el jefe se pasa aparte, como en el constructor).
-        """
         if condicion not in _CLASE_DE_CONDICION:
             raise RecursoInvalido(f"Condición de servicio desconocida: {condicion!r}")
         unidad = cls(unidad_id, base_id, jefe, vehiculo, personal, equipamiento)
@@ -144,8 +137,7 @@ class Unidad:
         unidad._registros = list(registros)
         return unidad
 
-    # ── Lectura ────────────────────────────────────────────────
-
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -160,7 +152,6 @@ class Unidad:
 
     @property
     def personal(self):
-        """Toda la dotación, jefe incluido (se cuenta una sola vez)."""
         return tuple(self._personal.values())
 
     @property
@@ -177,7 +168,6 @@ class Unidad:
 
     @property
     def mision_comprometida_id(self):
-        """Id de la misión que la reserva o la ejecuta; None si está libre."""
         return self._mision_id
 
     @property
@@ -201,22 +191,17 @@ class Unidad:
 
     # ── Compromiso con misiones (§8.2, §8.3) ───────────────────
 
-    def comprometer(self, mision: "Mision"):  # "Mision" entre comillas: mision.py importa este archivo
-        """Verifica TODAS las condiciones (§8.2, en orden) y recién después se reserva.
-
-        Si algo falla se lanza el motivo y la unidad queda exactamente como estaba.
-        """
-        self._condicion.verificar_habilitada()               # 1. habilitada (no en mantenimiento)
-        if self._mision_id is not None:                      # 2. libre (sin otra misión)
+    def comprometer(self, mision: "Mision"):
+        self._condicion.verificar_habilitada()
+        if self._mision_id is not None:
             raise UnidadOcupada(f"La unidad {self._id} ya tiene la misión {self._mision_id}")
-        self._vehiculo.verificar_operativo()                 # 3. vehículo operativo
-        mision.verificar_vehiculo(self._vehiculo)            # 4. vehículo adecuado para la misión
-        mision.verificar_personal(self.personal)             # 5. personas distintas para cada puesto
-        mision.verificar_equipamiento(self)                  # 6. equipo operativo requerido
-        self._mision_id = mision.id                          # 7. recién ahora se reserva
+        self._vehiculo.verificar_operativo()
+        mision.verificar_vehiculo(self._vehiculo)
+        mision.verificar_personal(self.personal)
+        mision.verificar_equipamiento(self)
+        self._mision_id = mision.id
 
     def liberar(self, mision_id: str):
-        """Recupera la disponibilidad (misión finalizada, cancelada, rechazada o reasignada)."""
         if self._mision_id != mision_id:
             raise UnidadComprometida(f"La unidad {self._id} no está comprometida con la misión {mision_id}")
         self._mision_id = None
@@ -259,7 +244,7 @@ class Unidad:
     def cambiar_condicion_vehiculo(self, condicion: CondicionOperativa, actor_id: str,
                                    fecha_hora: datetime):
         self._exigir_modificable()
-        vehiculo_nuevo = self._vehiculo.con_condicion(condicion)  # valida la condición antes de tocar
+        vehiculo_nuevo = self._vehiculo.con_condicion(condicion)
         registro = Registro(actor_id, fecha_hora, Operacion.VEHICULO_CONDICION_CAMBIADA,
                             recursos=[self._id, vehiculo_nuevo.id], detalle={"condicion": condicion.value})
         self._vehiculo = vehiculo_nuevo
@@ -288,7 +273,7 @@ class Unidad:
         self._exigir_modificable()
         if equipo_id not in self._equipamiento:
             raise NoEncontrado(f"{equipo_id} no integra la unidad")
-        equipo_nuevo = self._equipamiento[equipo_id].con_condicion(condicion)  # valida antes de tocar
+        equipo_nuevo = self._equipamiento[equipo_id].con_condicion(condicion)
         registro = Registro(actor_id, fecha_hora, Operacion.EQUIPO_CONDICION_CAMBIADA,
                             recursos=[self._id, equipo_id], detalle={"condicion": condicion.value})
         self._equipamiento[equipo_id] = equipo_nuevo
@@ -305,13 +290,11 @@ class Unidad:
 
     def cambiar_condicion_de_servicio(self, condicion: CondicionServicio, actor_id: str,
                                       fecha_hora: datetime):
-        """La misma operación que las tres anteriores, eligiendo la condición por su nombre."""
         if condicion not in _CLASE_DE_CONDICION:
             raise RecursoInvalido(f"Condición de servicio desconocida: {condicion!r}")
         self._cambiar_condicion(_CLASE_DE_CONDICION[condicion](), actor_id, fecha_hora)
 
     def registrar_alta(self, actor_id: str, fecha_hora: datetime):
-        """La flota la llama al incorporar la unidad: deja el primer registro de su historial."""
         registro = Registro(actor_id, fecha_hora, Operacion.UNIDAD_REGISTRADA,
                             recursos=[self._id], detalle={"base": self._base_id})
         self._registros.append(registro)
@@ -319,7 +302,6 @@ class Unidad:
     # ── Privados ───────────────────────────────────────────────
 
     def _cambiar_condicion(self, condicion_nueva: _Condicion, actor_id: str, fecha_hora: datetime):
-        """Privado."""
         self._exigir_modificable()
         registro = Registro(actor_id, fecha_hora, Operacion.UNIDAD_CONDICION_CAMBIADA,
                             recursos=[self._id],
@@ -329,7 +311,6 @@ class Unidad:
         self._registros.append(registro)
 
     def _exigir_modificable(self):
-        """Privado: una unidad comprometida con una misión no se modifica (§8.4)."""
         if self._mision_id is not None:
             raise UnidadComprometida(
                 f"La unidad {self._id} está comprometida con la misión {self._mision_id}: no se modifica")

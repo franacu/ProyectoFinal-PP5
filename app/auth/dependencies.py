@@ -33,11 +33,6 @@ def usuario_actual(credenciales: HTTPAuthorizationCredentials | None = Depends(_
 
 
 def requiere(*perfiles: Perfil):
-    """Arma una dependencia que deja pasar solo a los perfiles indicados.
-
-    Ejemplo: `Depends(requiere(Perfil.OPERADOR))`. Devuelve la función `verificar`,
-    que FastAPI llama en cada pedido con el usuario del token.
-    """
     nombres_de_perfiles = []
     for perfil in perfiles:
         nombres_de_perfiles.append(perfil.value)

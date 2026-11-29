@@ -41,11 +41,11 @@ class _Estado(ABC):
 
     @abstractmethod
     def permitir_modificaciones(self):
-        """No hace nada si está abierta; si no, lanza EmergenciaCerrada."""
+        ...
 
     @abstractmethod
     def cerrar(self, misiones: list):
-        """Devuelve el estado siguiente o lanza el motivo por el que no puede cerrarse."""
+        ...
 
 
 class _Abierta(_Estado):
@@ -55,10 +55,8 @@ class _Abierta(_Estado):
         pass
 
     def cerrar(self, misiones: list):
-        # 1. Ninguna misión puede seguir pendiente, asignada o en ejecución.
         for mision in misiones:
             mision.verificar_concluida()
-        # 2. Al menos una tiene que haber terminado bien (sin misiones, tampoco se cierra).
         hay_una_exitosa = False
         for mision in misiones:
             if mision.es_exitosa():
@@ -104,7 +102,7 @@ class Emergencia:
         if not hay_texto(operador_id) or creada_en is None:
             raise AceptacionInvalida("La emergencia necesita operador y fecha de aceptación")
         if emergencia_id is None:
-            emergencia_id = str(uuid.uuid4())  # identificador al azar que no se repite (como en la cátedra)
+            emergencia_id = str(uuid.uuid4())
         self._id = emergencia_id
         self._aviso_id = aviso_id
         self._reportante_id = reportante_id
@@ -113,7 +111,7 @@ class Emergencia:
         self._gravedad = gravedad
         self._creada_en = creada_en
         self._estado = _Abierta()
-        self._misiones = {}   # clave: id de la misión
+        self._misiones = {}
         primer_registro = Registro(
             operador_id, creada_en, Operacion.EMERGENCIA_CREADA,
             recursos=[self._id, aviso_id],
@@ -136,16 +134,11 @@ class Emergencia:
         registros: tuple,
         misiones: tuple = (),
     ):
-        """Reconstruye una emergencia guardada. Recibe solo objetos del dominio.
-
-        Cómo se lee la base (versión del documento, nombres de campos) lo resuelve
-        el esquema de persistencia, no este método. Las misiones llegan ya restauradas.
-        """
         if estado not in _CLASE_DE_ESTADO:
             raise AceptacionInvalida(f"Estado desconocido: {estado!r}")
         if len(registros) == 0:
             raise AceptacionInvalida("Una emergencia guardada siempre tiene su registro de creación")
-        operador_id = registros[0].actor_id  # quien la creó al aceptar el aviso
+        operador_id = registros[0].actor_id
         emergencia = cls(aviso_id, reportante_id, ubicacion, tipo, gravedad, creada_en,
                          operador_id, emergencia_id)
         emergencia._estado = _CLASE_DE_ESTADO[estado]()
@@ -157,19 +150,19 @@ class Emergencia:
     # ── Misiones: operador (§2.2) ──────────────────────────────
 
     def crear_mision(self, mision: Mision, operador_id: str, fecha_hora: datetime):
-        self._estado.permitir_modificaciones()        # 1. emergencia abierta
-        mision.verificar_situacion(self._tipo)        # 2. la misión sirve para esta situación (§6.4)
+        self._estado.permitir_modificaciones()
+        mision.verificar_situacion(self._tipo)
         registro = Registro(operador_id, fecha_hora, Operacion.MISION_CREADA,
                             recursos=[self._id, mision.id], detalle={"tipo": mision.tipo.value})
         self._misiones[mision.id] = mision
         self._registros.append(registro)
 
     def asignar_mision(self, mision_id: str, unidad: Unidad, operador_id: str, fecha_hora: datetime):
-        self._estado.permitir_modificaciones()        # 1. emergencia abierta
+        self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         registro = Registro(operador_id, fecha_hora, Operacion.MISION_ASIGNADA,
                             recursos=[self._id, mision_id, unidad.id])
-        mision.asignar(unidad)                        # 2–7. estado, unidad, vehículo, personal, equipo
+        mision.asignar(unidad)
         self._registros.append(registro)
 
     def reasignar_mision(self, mision_id: str, unidad_nueva: Unidad, operador_id: str,
@@ -224,7 +217,7 @@ class Emergencia:
         self._estado.permitir_modificaciones()
         mision = self._buscar_mision(mision_id)
         unidad_id = mision.unidad_id
-        mision.finalizar(jefe_id, resultado, tareas, fecha_hora)  # valida el resultado antes de registrar
+        mision.finalizar(jefe_id, resultado, tareas, fecha_hora)
         registro = Registro(jefe_id, fecha_hora, Operacion.MISION_FINALIZADA,
                             recursos=[self._id, mision_id, str(unidad_id)],
                             detalle={"resultado": resultado.value, "tareas": tareas})
@@ -238,8 +231,7 @@ class Emergencia:
         self._estado = estado_siguiente
         self._registros.append(registro)
 
-    # ── Lectura ────────────────────────────────────────────────
-
+    # @property: lectura de los atributos privados; desde afuera no se pueden cambiar.
     @property
     def id(self):
         return self._id
@@ -262,12 +254,10 @@ class Emergencia:
 
     @property
     def gravedad(self):
-        """Gravedad CONFIRMADA por el operador al aceptar el aviso."""
         return self._gravedad
 
     @property
     def creada_en(self):
-        """Momento de aceptación del aviso (desempata la prioridad, §4)."""
         return self._creada_en
 
     @property
@@ -276,7 +266,6 @@ class Emergencia:
 
     @property
     def misiones(self):
-        """Fotos de solo lectura de las misiones (no las misiones mismas)."""
         vistas = []
         for mision in self._misiones.values():
             vistas.append(mision.vista())
@@ -288,18 +277,15 @@ class Emergencia:
 
     @property
     def clave_de_prioridad(self):
-        """Menor clave = más urgente: gravedad Alta primero y, a igual gravedad, la más antigua."""
         return (-self._gravedad.value, self._creada_en)
 
     def _buscar_mision(self, mision_id: str):
-        """Privado."""
         if mision_id not in self._misiones:
             raise NoEncontrado(f"La emergencia no tiene la misión {mision_id}")
         return self._misiones[mision_id]
 
 
 def abiertas_por_prioridad(emergencias):
-    """Emergencias abiertas ordenadas Alta, Media, Baja y, dentro de cada nivel, por aceptación (PV03)."""
     abiertas = []
     for emergencia in emergencias:
         if emergencia.estado is EstadoEmergencia.ABIERTA:
@@ -308,5 +294,4 @@ def abiertas_por_prioridad(emergencias):
 
 
 def _prioridad_de(emergencia: Emergencia):
-    """Privada: criterio de orden que usa sorted()."""
     return emergencia.clave_de_prioridad

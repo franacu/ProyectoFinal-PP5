@@ -49,7 +49,6 @@ class Repositorios:
 def crear_aplicacion(repositorios: Repositorios | None = None, reloj: Reloj = reloj_del_sistema):
 
     def _instalar_servicios(aplicacion: FastAPI, repos: Repositorios):
-        """Privada: crea los servicios una sola vez y los deja en app.state."""
         aplicacion.state.servicio_avisos = ServicioAvisos(repos.avisos, repos.emergencias, reloj)
         aplicacion.state.servicio_emergencias = ServicioEmergencias(repos.emergencias, repos.flota, reloj)
         aplicacion.state.servicio_recursos = ServicioRecursos(repos.flota, reloj)
@@ -92,7 +91,6 @@ _INTERFAZ = Path(__file__).resolve().parent.parent / "interfaz"   # privado: la 
 
 
 def ir_a_la_interfaz():
-    """La raíz del sitio lleva a la interfaz gráfica."""
     return RedirectResponse("/app/")
 
 
@@ -101,7 +99,6 @@ def estado_del_servicio():
 
 
 def configuracion_publica():
-    """Lo que la interfaz necesita para iniciar sesión en Keycloak. No incluye secretos."""
     return {"keycloak_url": configuracion.keycloak_url_publica, "realm": configuracion.keycloak_realm,
             "client_id": configuracion.keycloak_client_id}
 
