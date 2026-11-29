@@ -1,0 +1,188 @@
+"""Junta la ejecución grabada, el código fuente y los textos en docs/recorrido/datos.js."""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ast  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+
+from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS, FLUJO, GUION,  # noqa: E402
+                       NOTAS, RELACIONES)
+
+RAIZ = Path(__file__).resolve().parents[3]   # la raíz del repositorio
+SALIDA = Path(__file__).resolve().parent / "salida"
+
+datos = json.loads((SALIDA / "pasos.json").read_text())
+codigo = datos["codigo"]
+
+
+def sentencia(paso):
+    if "archivo" not in paso or paso.get("linea") is None or paso["archivo"] not in codigo:
+        return ""
+    lineas = codigo[paso["archivo"]]
+    desde = paso.get("desde", paso["linea"])
+    hasta = paso.get("hasta", paso["linea"])
+    return "\n".join(lineas[desde - 1:hasta])
+
+
+def funciones_del_paso(paso):
+    nombres = [paso.get("funcion")]
+    for llamada in paso.get("llamadas", []):
+        nombres.append(llamada["funcion"])
+    return nombres
+
+
+sin_usar = []
+por_clave = {p["clave"]: p for p in datos["pedidos"]}
+for nota in NOTAS:
+    pedido = por_clave[nota["pedido"]]
+    encontrada = False
+    for paso in pedido["pasos"]:
+        if paso["tipo"] in ("sale", "base"):
+            continue
+        if nota["funcion"] not in funciones_del_paso(paso):
+            continue
+        if "contiene" in nota and nota["contiene"] not in sentencia(paso):
+            continue
+        if "nota" in paso:
+            continue
+        paso["nota"] = {"titulo": nota["titulo"], "texto": nota["texto"], "tema": nota["tema"]}
+        encontrada = True
+        break
+    if not encontrada:
+        sin_usar.append((nota["pedido"], nota["funcion"], nota.get("contiene")))
+
+for pedido in datos["pedidos"]:
+    pedido["guion"] = GUION.get(pedido["clave"], [])
+
+
+# ── Ubicar en el código lo que señala cada ficha ──────────────
+
+def rango(especificacion):
+    archivo = especificacion["archivo"]
+    texto = (RAIZ / archivo).read_text()
+    lineas = texto.split("\n")
+    if archivo not in codigo:
+        codigo[archivo] = lineas
+    if "texto" in especificacion:
+        for numero, linea in enumerate(lineas, start=1):
+            if especificacion["texto"] in linea:
+                return archivo, numero, min(len(lineas), numero + especificacion.get("lineas", 1) - 1)
+        raise SystemExit(f"No encontré {especificacion['texto']!r} en {archivo}")
+    nombres = especificacion.get("clases", []) + especificacion.get("funciones", [])
+    arbol = ast.parse(texto)
+    inicio, fin = None, None
+    for nodo in arbol.body:
+        if isinstance(nodo, (ast.ClassDef, ast.FunctionDef)) and nodo.name in nombres:
+            desde = nodo.decorator_list[0].lineno if nodo.decorator_list else nodo.lineno
+            inicio = desde if inicio is None else min(inicio, desde)
+            fin = nodo.end_lineno if fin is None else max(fin, nodo.end_lineno)
+    if inicio is None:
+        raise SystemExit(f"No encontré {nombres} en {archivo}")
+    return archivo, inicio, fin
+
+
+def preparar(etapa):
+    for item in etapa["items"]:
+        if "codigo" in item:
+            archivo, desde, hasta = rango(item["codigo"])
+            item["archivo"], item["desde"], item["hasta"] = archivo, desde, hasta
+            del item["codigo"]
+    return etapa
+
+
+# ── Cierre: los 19 PV con sus pruebas ─────────────────────────
+
+def escenarios():
+    arbol = ast.parse((RAIZ / "docs/escenarios.py").read_text())
+    for nodo in arbol.body:
+        if isinstance(nodo, ast.Assign) and getattr(nodo.targets[0], "id", "") == "ESCENARIOS":
+            for tupla in nodo.value.elts:
+                valores = [e.value if isinstance(e, ast.Constant) else None for e in tupla.elts[:4]]
+                yield [v.replace("`", "") if v else v for v in valores]
+
+
+def pruebas_por_pv():
+    por_pv = {}
+    for ruta in sorted((RAIZ / "tests").glob("test_*.py")):
+        texto = ruta.read_text()
+        archivo = str(ruta.relative_to(RAIZ))
+        seccion = None
+        secciones = {}
+        for numero, linea in enumerate(texto.split("\n"), start=1):
+            marca = re.match(r"# ── (PV\d\d)", linea)
+            if marca:
+                seccion = marca.group(1)
+            elif linea.startswith("# ──"):
+                seccion = None
+            secciones[numero] = seccion
+        for nodo in ast.parse(texto).body:
+            if isinstance(nodo, ast.FunctionDef) and nodo.name.startswith("test_"):
+                nombre = re.match(r"test_(pv\d\d)_", nodo.name)
+                pv = nombre.group(1).upper() if nombre else secciones.get(nodo.lineno)
+                if pv:
+                    desde = nodo.decorator_list[0].lineno if nodo.decorator_list else nodo.lineno
+                    por_pv.setdefault(pv, []).append((archivo, nodo.name, desde, nodo.end_lineno))
+    return por_pv
+
+
+RECORRIDO_DE_PV = {"PV02": "A3", "PV04": "B1", "PV05": "B1", "PV07": "C3", "PV08": "C2", "PV10": "C3",
+                   "PV11": "D4", "PV12": "D1", "PV14": "C4", "PV16": "D5", "PV18": "C1"}
+
+resultado_pytest = subprocess.run(["uv", "run", "pytest", "-q", "-p", "no:cacheprovider"], cwd=RAIZ,
+                                  capture_output=True, text=True).stdout.strip().split("\n")[-1]
+print("pytest:", resultado_pytest)
+por_pv = pruebas_por_pv()
+items_cierre = [{"id": "resultado", "titulo": "Las pruebas", "vista": "pruebas",
+                 "ficha": [["Resultado real", resultado_pytest],
+                           ["Bruno", "41 pedidos HTTP contra la API levantada: todos en verde."],
+                           ["Cómo leer esta etapa", "Cada PV del enunciado, con lo que pide, cómo lo resuelve el "
+                                                    "modelo y las pruebas que lo verifican."]]}]
+for pv, titulo, pide, resuelve in escenarios():
+    pruebas = por_pv.get(pv, [])
+    item = {"id": pv.lower(), "titulo": f"{pv} · {titulo}",
+            "ficha": [["Qué pide", pide], ["Cómo lo resuelve", resuelve],
+                      ["Pruebas", [f"{nombre}  ({archivo.split('/')[-1]})" for archivo, nombre, _, _ in pruebas]
+                       or ["Se verifica en las pruebas de API y en Bruno."]]]}
+    if pv in RECORRIDO_DE_PV:
+        item["recorrido"] = RECORRIDO_DE_PV[pv]
+    if pruebas:
+        archivo, nombre, desde, hasta = pruebas[0]
+        codigo.setdefault(archivo, (RAIZ / archivo).read_text().split("\n"))
+        item["archivo"], item["desde"], item["hasta"] = archivo, desde, hasta
+    items_cierre.append(item)
+items_cierre.append({"id": "pv19", "titulo": "PV19 · Demostración integral", "recorrido": "A1",
+                     "ficha": [["Qué pide", "Recorrer el flujo completo: aviso, emergencia, misiones, asignación, "
+                                            "ejecución, cierre e historial."],
+                               ["Cómo se demuestra", "Es el recorrido de las etapas 3 a 6: 16 pedidos HTTP reales, "
+                                                     "de A1 a D5, con lo que pasa adentro del backend."]]})
+conteo = []
+for ruta in sorted((RAIZ / "tests").glob("test_*.py")):
+    cantidad = subprocess.run(["uv", "run", "pytest", "-q", "--co", "-p", "no:cacheprovider", str(ruta)], cwd=RAIZ,
+                              capture_output=True, text=True).stdout.strip().split("\n")[-1].split(" ")[0]
+    conteo.append([ruta.name, int(cantidad)])
+items_cierre[0]["archivos"] = conteo
+CIERRE = {"id": "cierre", "tipo": "fichas", "titulo": "Cierre: los 19 PV", "minutos": 1, "estacion": "dominio",
+          "idea": "Cada punto de verificación del enunciado tiene pruebas que lo demuestran.", "items": items_cierre}
+
+for etapa in ETAPAS:
+    etapa["tipo"] = "reproductor"
+todas = [preparar(CLASES), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE]
+
+# imágenes que usan las fichas: se copian junto a la página
+destino_imagenes = RAIZ / "docs/recorrido/img"
+destino_imagenes.mkdir(parents=True, exist_ok=True)
+for origen in ("sistema/kc-roles.webp", "docs/docs-rutas.webp", "docs/docs-authorized.webp", "docker/desktop.webp"):
+    shutil.copy(RAIZ / "docs/img" / origen, destino_imagenes / origen.split("/")[-1])
+
+diagrama = {"cajas": CAJAS, "abstractas": ABSTRACTAS, "aristas": ARISTAS}
+salida = {"etapas": todas, "pedidos": datos["pedidos"], "codigo": codigo, "flujo": FLUJO, "diagrama": diagrama}
+destino = RAIZ / "docs/recorrido/datos.js"
+destino.parent.mkdir(parents=True, exist_ok=True)
+destino.write_text("window.RECORRIDO = " + json.dumps(salida, ensure_ascii=False) + ";\n")
+print("notas sin enganchar:", sin_usar)
+print("guardado", destino, destino.stat().st_size // 1024, "KB")

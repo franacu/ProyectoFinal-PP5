@@ -1,0 +1,607 @@
+"""Textos del recorrido: etapas, guion de cada pedido y notas sobre pasos concretos.
+
+Cada nota se engancha al PRIMER paso del pedido que cumple:
+- misma función (o, en un paso agrupado, alguna de sus llamadas), y
+- si se indica `contiene`, la sentencia de ese paso contiene ese texto;
+- si se indica `base`, es una operación de Mongo sobre ese documento.
+"""
+
+ETAPAS = [
+    {
+        "id": "aviso",
+        "titulo": "De aviso a emergencia",
+        "minutos": 7,
+        "idea": "Seguimos un incendio real desde que llega el JSON hasta que queda guardado en Mongo.",
+        "pedidos": ["A1", "A2", "A3", "A4"],
+    },
+    {
+        "id": "mision",
+        "titulo": "De emergencia a misión",
+        "minutos": 5,
+        "idea": "El texto \"rescate\" del JSON se convierte en un objeto Rescate sin un solo if.",
+        "pedidos": ["B1", "B2"],
+    },
+    {
+        "id": "asignacion",
+        "titulo": "El operador asigna la unidad",
+        "minutos": 9,
+        "idea": "Tres intentos reales: dos rechazos y una reserva. Después, la unidad comprometida no se toca.",
+        "pedidos": ["C0", "C1", "C2", "C3", "C4"],
+    },
+    {
+        "id": "ejecucion",
+        "titulo": "El jefe ejecuta y el supervisor cierra",
+        "minutos": 5,
+        "idea": "Autorización de dos niveles, la unidad que se libera y el cierre por polimorfismo.",
+        "pedidos": ["D1", "D2", "D3", "D4", "D5"],
+    },
+]
+
+GUION = {
+    "A1": ["Entra un POST con el token de Keycloak del hospital.",
+           "Antes del router corre la seguridad: token válido y perfil reportante.",
+           "El aviso nace pendiente y se guarda en la colección avisos."],
+    "A2": ["Cada pedido vuelve a leer de Mongo: el aviso se reconstruye con su estado.",
+           "El estado decide si admite notas: le preguntamos y no hay if."],
+    "A3": ["Es el pedido clave: el aviso origina la emergencia.",
+           "Orden: calcular el estado siguiente, crear la emergencia, recién después cambiar el aviso.",
+           "Al final se escriben dos colecciones."],
+    "A4": ["El mismo pedido otra vez. Ahora el estado es _Aceptado.",
+           "La excepción sube capa por capa hasta el manejador, que responde 409.",
+           "La base no se toca."],
+    "B1": ["De texto a clase: la fábrica busca la clase en un diccionario.",
+           "La misión nace pendiente y sin unidad (Null Object).",
+           "Queda dentro de la emergencia: composición, también en el documento de Mongo."],
+    "B2": ["Evacuación pide la cantidad de personas: Evacuacion redefine crear().",
+           "Falta el dato, el constructor lanza y nunca existe una misión a medias: 422."],
+    "C0": ["El responsable de recursos pone en mantenimiento U-rescate-2.",
+           "La condición de servicio también es un State."],
+    "C1": ["Primer intento: unidad en mantenimiento.",
+           "Falla el paso 1 de comprometer(): la misión sigue pendiente."],
+    "C2": ["Segundo intento: una ambulancia para un rescate.",
+           "Doble despacho: decide el tipo de misión y después el tipo de vehículo."],
+    "C3": ["Tercer intento: la unidad correcta pasa los 7 pasos.",
+           "La línea 7 de comprometer() es donde la unidad queda reservada.",
+           "Mongo: U-rescate-1 ahora guarda mision_comprometida_id."],
+    "C4": ["¿Carla pertenece a U-rescate-1? Sí, está en su diccionario _personal.",
+           "Pero la unidad está comprometida: no se modifica (409)."],
+    "D1": ["Diego es jefe, pasa la seguridad por perfil.",
+           "Pero no es el jefe de ESTA unidad: lo rechaza el dominio con 403."],
+    "D2": ["Ana sí es la jefa: la misión pasa a en ejecución."],
+    "D3": ["Las novedades solo se admiten en ejecución: lo decide el estado."],
+    "D4": ["Finalizar valida el resultado y recién después libera la unidad."],
+    "D5": ["Cerrar pregunta a cada misión: ¿concluiste?, ¿fuiste exitosa?",
+           "Cada estado responde a su manera: polimorfismo."],
+}
+
+NOTAS = [
+    # ── A1 ──
+    {"pedido": "A1", "funcion": "usuario_actual", "titulo": "La seguridad corre antes que el router",
+     "texto": "FastAPI resuelve primero las dependencias (Depends). usuario_actual verifica la firma del "
+              "token contra Keycloak y arma el Usuario. Sin token: 401. Con otro perfil: 403.",
+     "tema": "Inyección de dependencias · autenticación (clase 12)"},
+    {"pedido": "A1", "funcion": "requiere.<locals>.verificar", "contiene": "tiene_alguno_de",
+     "titulo": "Primer nivel de autorización: el perfil",
+     "texto": "requiere(Perfil.REPORTANTE) deja pasar solo a ese perfil. El segundo nivel (¿es SU aviso?, "
+              "¿es SU unidad?) lo decide el dominio.",
+     "tema": "Roles y permisos explícitos (clase 12, diap. 13)"},
+    {"pedido": "A1", "funcion": "Router.registrar", "contiene": "servicio.registrar",
+     "titulo": "Router fino: traduce y delega",
+     "texto": "El JSON ya llegó validado por Pydantic (AvisoCrear). El router convierte los DTO a objetos "
+              "del dominio y llama al servicio. El reportante sale del token, no del cuerpo.",
+     "tema": "DTO en el borde, dominio rico (clase 9, diap. 5 y 9)"},
+    {"pedido": "A1", "funcion": "Aviso.__init__", "contiene": "_validar_datos",
+     "titulo": "Validar antes de existir",
+     "texto": "Si falta un dato o está fuera de catálogo se lanza DatoDeAvisoInvalido y el objeto nunca "
+              "existe a medias.",
+     "tema": "Invariantes en el constructor (clase 3, diap. 11)"},
+    {"pedido": "A1", "funcion": "Aviso.__init__", "contiene": "_Pendiente()",
+     "titulo": "El aviso guarda un objeto estado",
+     "texto": "No guarda un texto \"pendiente\": guarda una instancia de _Pendiente. Desde ahora, lo que "
+              "dependa del estado se le pregunta a ese objeto.",
+     "tema": "State (clase 5, diap. 11–14)"},
+    {"pedido": "A1", "funcion": "Aviso.__init__", "contiene": "self._notas",
+     "titulo": "Encapsulamiento",
+     "texto": "La lista es privada (_notas). Afuera, la propiedad notas devuelve una tupla: no tiene append, "
+              "así que la única forma de agregar es agregar_nota(), donde viven las reglas.",
+     "tema": "Colecciones internas protegidas (clase 3, diap. 13–14)"},
+    {"pedido": "A1", "funcion": "RepositorioAvisosMongo.guardar", "contiene": "replace_one",
+     "titulo": "Del objeto al documento",
+     "texto": "a_documento() convierte el Aviso en un diccionario con su versión de esquema. replace_one con "
+              "upsert: como el _id no existía, lo crea.",
+     "tema": "Repository y conversión explícita (clase 10, diap. 10 y 14)"},
+    # ── A2 ──
+    {"pedido": "A2", "funcion": "ServicioAvisos.obtener", "titulo": "Cada pedido lee de la base",
+     "texto": "find_one trae el documento y desde_documento() llama a Aviso.restaurar(), que reconstruye el "
+              "objeto con su estado guardado. La API no guarda nada en memoria entre pedidos.",
+     "tema": "Repository (clase 10)"},
+    {"pedido": "A2", "funcion": "_Pendiente.permitir_nota", "titulo": "Polimorfismo por estado",
+     "texto": "Corre la versión de _Pendiente: no hace nada, la nota se admite. Si el aviso estuviera aceptado "
+              "correría _Aceptado.permitir_nota, que lanza AvisoNoPendiente.",
+     "tema": "State: el contexto delega (clase 5, diap. 16)"},
+    {"pedido": "A2", "funcion": "Aviso.agregar_nota", "contiene": "self._notas.append",
+     "titulo": "Recién acá cambia el objeto",
+     "texto": "Antes se verificó el estado, el autor, la nota y el registro. Si algo fallaba, el aviso quedaba "
+              "exactamente como estaba.",
+     "tema": "Validar antes de modificar (clase 3, diap. 11)"},
+    # ── A3 ──
+    {"pedido": "A3", "funcion": "Aviso.aceptar", "contiene": "self._estado.aceptar()",
+     "titulo": "Paso 1: preguntarle al estado",
+     "texto": "El estado devuelve el estado siguiente, pero todavía no se asigna: si lo que sigue falla, el "
+              "aviso sigue pendiente.",
+     "tema": "State · validar antes de modificar"},
+    {"pedido": "A3", "funcion": "_Pendiente.aceptar", "titulo": "La transición la decide el estado",
+     "texto": "_Pendiente.aceptar() devuelve _Aceptado(). Ningún if pregunta \"¿estás pendiente?\".",
+     "tema": "State (clase 5, diap. 17)"},
+    {"pedido": "A3", "funcion": "Aviso.aceptar", "contiene": "Emergencia(",
+     "titulo": "Paso 2: el aviso crea la emergencia",
+     "texto": "Le pasa sus datos (ubicación, reportante) y los confirmados por el operador (tipo y gravedad). "
+              "El aviso no guarda la emergencia: la crea y la devuelve. Es una dependencia, no una asociación.",
+     "tema": "Dependencia vs. asociación (clase 2, diap. 23)"},
+    {"pedido": "A3", "funcion": "Emergencia.__init__", "contiene": "_Abierta()",
+     "titulo": "La emergencia también es State",
+     "texto": "Nace abierta. Mientras esté abierta, admite misiones; cerrada, todo lanza EmergenciaCerrada.",
+     "tema": "State (clase 5)"},
+    {"pedido": "A3", "funcion": "Aviso.aceptar", "contiene": "self._estado = estado_siguiente",
+     "titulo": "Paso 3: recién ahora cambia el aviso",
+     "texto": "Todo lo que podía fallar ya pasó. Por eso un aviso origina una sola emergencia: el próximo "
+              "intento encuentra el estado _Aceptado.",
+     "tema": "Cardinalidad aviso 1 → 0..1 emergencia, garantizada por el estado"},
+    {"pedido": "A3", "funcion": "RepositorioEmergenciasMongo.guardar", "contiene": "replace_one",
+     "titulo": "Dos colecciones",
+     "texto": "Se escribe la emergencia (documento nuevo, versión 3) y después se actualiza el aviso (estado "
+              "aceptado y un registro más en su historial).",
+     "tema": "Service coordina, repository persiste (clase 10, diap. 11)"},
+    # ── A4 ──
+    {"pedido": "A4", "funcion": "_Aceptado.aceptar", "titulo": "El mismo mensaje, otra respuesta",
+     "texto": "Ahora el estado guardado es _Aceptado. Su aceptar() lanza AvisoNoPendiente.",
+     "tema": "Polimorfismo sin isinstance (clase 3, diap. 42–43)"},
+    {"pedido": "A4", "funcion": "ServicioAvisos.aceptar", "contiene": "aviso.aceptar",
+     "titulo": "La excepción sube por las capas",
+     "texto": "Nadie la atrapa: ni el servicio ni el router. Como no se llegó a guardar(), la base no cambió.",
+     "tema": "Excepciones de dominio (clase 3, diap. 16–17)"},
+    {"pedido": "A4", "funcion": "_conflicto", "titulo": "Del error del dominio al código HTTP",
+     "texto": "AvisoNoPendiente está en ERRORES_DE_CONFLICTO: responde 409. El dominio no conoce HTTP; la "
+              "traducción está centralizada en errores_http.py.",
+     "tema": "Mapeo de errores a HTTP (clase 11)"},
+    # ── B1 ──
+    {"pedido": "B1", "funcion": "crear_mision", "contiene": "CLASE_DE_MISION[tipo]",
+     "titulo": "Factory simple",
+     "texto": "Un diccionario traduce TipoMision.RESCATE a la clase Rescate. Agregar un tipo es una clase y "
+              "una línea más en el diccionario.",
+     "tema": "Factory simple (clase 5, diap. 40)"},
+    {"pedido": "B1", "funcion": "Mision.crear", "titulo": "Default redefinible",
+     "texto": "Rescate no redefine crear(): corre el de la base, que ignora la cantidad de personas.",
+     "tema": "Herencia: método con default redefinible (clase 3, diap. 35)"},
+    {"pedido": "B1", "funcion": "Mision.__init__", "contiene": "_SinUnidad()",
+     "titulo": "Null Object",
+     "texto": "La misión nace sin unidad, pero con un objeto que se comporta como una: liberar() no hace nada "
+              "y exigir_jefe() rechaza. Así no hay if unidad is None.",
+     "tema": "Null Object"},
+    {"pedido": "B1", "funcion": "Mision.verificar_situacion",
+     "titulo": "La base arma el flujo, la hija pone el dato",
+     "texto": "verificar_situacion() está escrita una sola vez en Mision, pero usa situaciones_admitidas, "
+              "que define cada subclase. Una evacuación en un accidente vial se rechaza acá (PV05).",
+     "tema": "Herencia: la base arma el flujo (clase 3, diap. 36)"},
+    {"pedido": "B1", "funcion": "Emergencia.crear_mision", "contiene": "self._misiones[mision.id]",
+     "titulo": "Composición",
+     "texto": "La misión queda dentro de la emergencia. Afuera solo salen VistaMision (fotos de solo lectura): "
+              "para operar una misión hay que pasar por la emergencia. Emergencia 1 → 0..* misiones.",
+     "tema": "Composición (clase 2, diap. 18)"},
+    {"pedido": "B1", "funcion": "RepositorioEmergenciasMongo.guardar", "contiene": "replace_one",
+     "titulo": "En Mongo también es composición",
+     "texto": "La misión no tiene colección propia: va embebida en el documento de la emergencia.",
+     "tema": "Diseño del documento"},
+    # ── B2 ──
+    {"pedido": "B2", "funcion": "Evacuacion.crear", "titulo": "Evacuacion redefine crear()",
+     "texto": "Es la única que necesita la cantidad de personas, así que es la única que la pasa. La fábrica "
+              "no pregunta qué tipo es.",
+     "tema": "Herencia: redefinición (clase 3, diap. 35)"},
+    {"pedido": "B2", "funcion": "Evacuacion.__init__", "contiene": "es_entero_positivo",
+     "titulo": "Extensión del constructor",
+     "texto": "Valida su dato propio y recién después llama a super().__init__(). Sin la cantidad, la misión "
+              "nunca se crea.",
+     "tema": "super() (clase 3, diap. 26)"},
+    {"pedido": "B2", "funcion": "_dato_invalido", "titulo": "422: datos que violan una regla",
+     "texto": "MisionInvalida no es conflicto ni prohibido: cae en el manejador general de ErrorDeDominio.",
+     "tema": "Jerarquía de excepciones (clase 3, diap. 17)"},
+    # ── C0 ──
+    {"pedido": "C0", "funcion": "Unidad.cambiar_condicion_de_servicio", "contiene": "_CLASE_DE_CONDICION",
+     "titulo": "Otra factory simple",
+     "texto": "\"en_mantenimiento\" se traduce a la clase _EnMantenimiento con un diccionario.",
+     "tema": "Factory simple"},
+    {"pedido": "C0", "funcion": "Unidad._cambiar_condicion", "contiene": "_exigir_modificable",
+     "titulo": "¿Se puede modificar?",
+     "texto": "Todas las operaciones administrativas empiezan por _exigir_modificable(): una unidad con misión "
+              "no se toca.",
+     "tema": "Regla §8.4"},
+    # ── C1 ──
+    {"pedido": "C1", "funcion": "Mision.asignar", "contiene": "self._estado.asignar()",
+     "titulo": "Estado siguiente calculado, no asignado",
+     "texto": "_Pendiente devuelve _Asignada(), pero se guarda en una variable local. Si comprometer() falla, "
+              "la misión sigue pendiente.",
+     "tema": "Validar antes de modificar (PV18)"},
+    {"pedido": "C1", "funcion": "Unidad.comprometer", "titulo": "Las 7 verificaciones de §8.2",
+     "texto": "La unidad sabe qué tiene (condición, vehículo, personal, equipo). La misión sabe qué pide. "
+              "comprometer() las cruza en orden y reserva solo si pasan todas.",
+     "tema": "Responsabilidades (clase 2, CRC)"},
+    {"pedido": "C1", "funcion": "_EnMantenimiento.verificar_habilitada", "titulo": "State de la unidad",
+     "texto": "En mantenimiento, verificar_habilitada() lanza UnidadNoHabilitada. Habilitada, no hace nada.",
+     "tema": "State (clase 5)"},
+    {"pedido": "C1", "funcion": "_conflicto", "titulo": "Nada cambió",
+     "texto": "La excepción salió antes de _guardar(): la misión sigue pendiente, la unidad libre, la base "
+              "intacta. Respuesta 409.",
+     "tema": "PV18: una operación rechazada no deja cambios"},
+    # ── C2 ──
+    {"pedido": "C2", "funcion": "Rescate.verificar_vehiculo", "titulo": "Doble despacho: primer salto",
+     "texto": "La unidad llama a mision.verificar_vehiculo(vehiculo). Como la misión es un Rescate, corre "
+              "Rescate.verificar_vehiculo, que le pide al vehículo verificar_rescate().",
+     "tema": "Polimorfismo por el tipo de misión"},
+    {"pedido": "C2", "funcion": "Vehiculo.verificar_rescate", "titulo": "Doble despacho: segundo salto",
+     "texto": "El vehículo es una Ambulancia, que NO redefine verificar_rescate(): corre el default de la base "
+              "Vehiculo, que rechaza. Nadie comparó categorías con if.",
+     "tema": "Herencia: default redefinible (clase 3, diap. 35)"},
+    # ── C3 ──
+    {"pedido": "C3", "funcion": "VehiculoRescate.verificar_rescate", "titulo": "Este sí lo redefine",
+     "texto": "VehiculoRescate redefine verificar_rescate() con pass: sirve para rescatar.",
+     "tema": "Herencia: redefinición"},
+    {"pedido": "C3", "funcion": "Mision.verificar_personal", "titulo": "Personas distintas por puesto",
+     "texto": "Rescate pide conducción, rescate, rescate. existe_distribucion() prueba repartos: Bruno conduce, "
+              "Ana y Carla rescatan. Nadie cubre dos puestos.",
+     "tema": "PV07"},
+    {"pedido": "C3", "funcion": "Unidad.comprometer", "contiene": "self._mision_id = mision.id",
+     "titulo": "Esta es la línea de la asignación",
+     "texto": "Paso 7: pasaron todas las verificaciones y recién ahora la unidad queda reservada para la misión.",
+     "tema": "La línea que se pregunta en la defensa"},
+    {"pedido": "C3", "funcion": "Mision.asignar", "contiene": "_ConUnidad(unidad)",
+     "titulo": "De Null Object a la unidad real",
+     "texto": "La misión cambia _SinUnidad por _ConUnidad. Desde ahora liberar() y exigir_jefe() delegan en "
+              "la unidad. Misión 0..* → 0..1 unidad: asociación.",
+     "tema": "Asociación (clase 2, diap. 23)"},
+    {"pedido": "C3", "funcion": "RepositorioEmergenciasMongo.guardar", "contiene": "replace_one",
+     "titulo": "Lo que quedó en la base",
+     "texto": "La unidad U-rescate-1 guarda mision_comprometida_id. La misión, dentro de la emergencia, guarda "
+              "estado asignada y unidad_id.",
+     "tema": "Repository"},
+    # ── C4 ──
+    {"pedido": "C4", "funcion": "Unidad.retirar_personal",
+     "titulo": "¿Cómo sé si una persona pertenece a una unidad?",
+     "texto": "La unidad guarda su personal en un diccionario por id: tiene_persona(id) es preguntar por la "
+              "clave. Y la Flota recorre todas las unidades para que nadie esté en dos (_exigir_persona_libre).",
+     "tema": "Agregación: la persona existe fuera de la unidad (clase 2, diap. 17)"},
+    {"pedido": "C4", "funcion": "Unidad._exigir_modificable", "titulo": "Comprometida: no se modifica",
+     "texto": "La unidad tiene misión: cualquier cambio administrativo se rechaza antes de tocar nada.",
+     "tema": "Regla §8.4"},
+    # ── D ──
+    {"pedido": "D1", "funcion": "Unidad.exigir_jefe", "contiene": "self._jefe_id",
+     "titulo": "Segundo nivel de autorización",
+     "texto": "Diego pasó requiere(Perfil.JEFE_UNIDAD), pero no es el jefe de esta unidad. Lo decide el "
+              "dominio: NoEsJefeDeLaUnidad → 403.",
+     "tema": "Cuanto más fuerte el dominio, menos casos de borde en la API"},
+    {"pedido": "D2", "funcion": "_Asignada.iniciar", "titulo": "Asignada → en ejecución",
+     "texto": "Otra transición decidida por el estado.", "tema": "State"},
+    {"pedido": "D3", "funcion": "_EnEjecucion.permitir_novedad", "titulo": "Solo en ejecución",
+     "texto": "En cualquier otro estado, permitir_novedad() hereda el rechazo por defecto de la base _Estado.",
+     "tema": "Herencia: default de la base"},
+    {"pedido": "D4", "funcion": "Mision.finalizar", "contiene": "Resultado(",
+     "titulo": "Primero el resultado, después liberar",
+     "texto": "Si faltaran las tareas, Resultado lanza y la unidad no se libera.", "tema": "PV18"},
+    {"pedido": "D4", "funcion": "Unidad.liberar", "contiene": "self._mision_id = None",
+     "titulo": "La unidad vuelve a estar disponible",
+     "texto": "La misión delegó en _ConUnidad, que delegó en la unidad.", "tema": "Delegación"},
+    {"pedido": "D5", "funcion": "_Abierta.cerrar", "contiene": "verificar_concluida",
+     "titulo": "Cerrar le pregunta a cada misión",
+     "texto": "¿Concluiste? _Finalizada y _Cancelada no hacen nada; _Pendiente, _Asignada y _EnEjecucion "
+              "lanzan MisionSinConcluir.",
+     "tema": "Polimorfismo entre estados (clase 5)"},
+    {"pedido": "D5", "funcion": "_Finalizada.es_exitosa", "titulo": "¿Fuiste exitosa?",
+     "texto": "Solo _Finalizada puede contestar que sí, y solo con resultado satisfactorio. Las demás heredan "
+              "el False de la base.",
+     "tema": "Herencia: default de la base"},
+    {"pedido": "D5", "funcion": "_Abierta.cerrar", "contiene": "_Cerrada()", "titulo": "Emergencia cerrada",
+     "texto": "Desde ahora, cualquier operación sobre sus misiones lanza EmergenciaCerrada.", "tema": "State"},
+]
+
+
+# ══ Etapas de fichas (sin reproductor) ══════════════════════════
+# Cada ítem muestra en el centro el código real (o imágenes), y a la derecha su ficha.
+# `codigo`: {"archivo", y una de: "clases": [...], "funciones": [...], "texto": "...", "lineas": n}
+
+FLUJO = [
+    ("Reportante", "registra un aviso", "Aviso"),
+    ("Operador", "lo acepta: nace la emergencia", "Emergencia"),
+    ("Operador", "crea misiones y asigna unidades", "Misión → Unidad"),
+    ("Jefe de unidad", "inicia, informa y finaliza", "Misión"),
+    ("Supervisor", "cierra la emergencia", "Emergencia"),
+]
+
+CLASES = {
+    "id": "clases", "tipo": "fichas", "titulo": "Las clases", "minutos": 5, "estacion": "dominio",
+    "idea": "Qué pide el informe, en una línea, y cómo quedó cada clase del dominio.",
+    "items": [
+        {"id": "sistema", "titulo": "El sistema en una pantalla", "vista": "flujo",
+         "ficha": [
+             ["Qué pide el informe", "Un Centro Regional de Coordinación de Emergencias: recibe avisos, los "
+              "convierte en emergencias, las atiende con misiones que ejecutan unidades y deja un historial "
+              "que no se puede alterar."],
+             ["Cinco perfiles", ["Reportante", "Operador", "Responsable de recursos", "Jefe de unidad", "Supervisor"]],
+             ["Cómo está organizado el código", ["dominio/: las reglas, Python puro, sin FastAPI ni Mongo",
+                                                 "app/: la API (router, servicio, repositorio, seguridad)",
+                                                 "tests/: 456 pruebas"]],
+         ]},
+        {"id": "aviso", "titulo": "Aviso", "codigo": {"archivo": "dominio/aviso.py", "clases": ["Aviso"]},
+         "ficha": [
+             ["Qué pide el informe", "§2.1 y §7.1: el reportante registra un aviso (ubicación, tipo, gravedad "
+              "estimada, descripción). Pendiente admite notas; el operador lo acepta o lo descarta con justificación."],
+             ["Tipo", "Entidad: tiene identidad (id) y cambia de estado."],
+             ["Atributos (privados)", ["_id, _reportante_id, _ubicacion", "_tipo, _gravedad_estimada, _descripcion",
+                                       "_estado: un objeto _Pendiente / _Aceptado / _Descartado",
+                                       "_notas, _descarte, _registros"]],
+             ["Métodos", ["agregar_nota()", "descartar()", "aceptar() → Emergencia", "restaurar() (desde la base)"]],
+             ["Tema", "Encapsulamiento: solo @property de lectura, colecciones como tuple."],
+         ]},
+        {"id": "nota", "titulo": "Nota y Descarte",
+         "codigo": {"archivo": "dominio/aviso.py", "clases": ["Nota", "Descarte"]},
+         "ficha": [
+             ["Qué pide el informe", "R2: notas del reportante mientras el aviso está pendiente. R4: descartar "
+              "exige justificación."],
+             ["Tipo", "Objetos valor: se validan en __init__ y después no cambian (propiedades sin setter)."],
+             ["Por qué", "Si la nota no tiene texto, Nota(...) lanza y nunca existe una nota inválida."],
+             ["Tema", "Invariantes en el constructor (clase 3, diap. 11)."],
+         ]},
+        {"id": "emergencia", "titulo": "Emergencia",
+         "codigo": {"archivo": "dominio/emergencia.py", "clases": ["Emergencia"]},
+         "ficha": [
+             ["Qué pide el informe", "§7.2 y §4: nace al aceptar un aviso con tipo y gravedad confirmados; se "
+              "atiende con misiones; se lista por prioridad; el supervisor la cierra."],
+             ["Tipo", "Entidad y raíz de agregado: toda operación sobre una misión pasa por ella."],
+             ["Atributos", ["_aviso_id, _reportante_id, _ubicacion, _tipo, _gravedad, _creada_en",
+                            "_estado: _Abierta / _Cerrada", "_misiones: dict id → Mision", "_registros"]],
+             ["Métodos", ["crear_mision, asignar_mision, reasignar_mision, cancelar_mision",
+                          "rechazar_mision, iniciar_mision, registrar_novedad, finalizar_mision", "cerrar()"]],
+             ["Tema", "Composición: las misiones salen como VistaMision, de solo lectura."],
+         ]},
+        {"id": "mision", "titulo": "Misión y sus tres tipos",
+         "codigo": {"archivo": "dominio/mision.py", "clases": ["Mision", "Evacuacion", "Rescate", "AsistenciaSanitaria"]},
+         "ficha": [
+             ["Qué pide el informe", "§6: evacuación (cantidad de personas, transporte, conducción + evacuación), "
+              "rescate (vehículo de rescate, conducción + 2 rescate, equipo de rescate) y asistencia sanitaria "
+              "(ambulancia, conducción + primeros auxilios, equipo sanitario)."],
+             ["Tipo", "Mision es abstracta (ABC). Cada subclase define sus datos de clase: tipo, "
+                      "situaciones_admitidas, puestos."],
+             ["Lo que la base resuelve una vez", ["verificar_situacion()", "verificar_personal()",
+                                                  "asignar, iniciar, finalizar… (delegan en el estado)"]],
+             ["Lo que cada hija define", ["verificar_vehiculo() (abstracto)", "verificar_equipamiento() (abstracto)",
+                                          "Evacuacion: crear() y cantidad_personas"]],
+             ["Tema", "Herencia con clase abstracta y default redefinible (clase 3, diap. 32–37)."],
+         ]},
+        {"id": "valores-mision", "titulo": "Novedad, Resultado y VistaMision",
+         "codigo": {"archivo": "dominio/mision.py", "clases": ["Novedad", "Resultado", "VistaMision"]},
+         "ficha": [
+             ["Qué pide el informe", "§2.3: el jefe registra novedades y, al finalizar, el resultado y las tareas."],
+             ["Tipo", "Objetos valor. VistaMision es la foto de solo lectura que sale de la emergencia."],
+             ["Tema", "Encapsulamiento: afuera nadie puede llamar a mision.cancelar()."],
+         ]},
+        {"id": "unidad", "titulo": "Unidad", "codigo": {"archivo": "dominio/unidad.py", "clases": ["Unidad"]},
+         "ficha": [
+             ["Qué pide el informe", "§5.2 y §8: tiene asiento en una base, un jefe, personal, un vehículo y "
+              "equipamiento; una misión a la vez; comprometida no se modifica; condición de servicio."],
+             ["Atributos", ["_base_id, _jefe_id", "_personal: dict id → Persona (el jefe incluido)",
+                            "_vehiculo, _equipamiento: dict id → Equipo",
+                            "_condicion: _Habilitada / _EnMantenimiento / _FueraDeServicio",
+                            "_mision_id: la misión que la compromete o None"]],
+             ["Métodos clave", ["comprometer(mision): las 7 verificaciones", "liberar(), exigir_jefe()",
+                                "tiene_persona(id): ¿pertenece?", "incorporar_/retirar_ personal y equipo"]],
+             ["Tema", "Responsabilidades: la unidad sabe qué tiene; la misión, qué pide."],
+         ]},
+        {"id": "recursos", "titulo": "Persona y Equipo",
+         "codigo": {"archivo": "dominio/personal.py", "clases": ["Persona"]},
+         "ficha": [
+             ["Qué pide el informe", "§5.3: cada persona tiene una o varias competencias. §5.5: equipos de "
+              "rescate y sanitarios, operativos o no."],
+             ["Tipo", "Objetos valor. Equipo.con_condicion() devuelve un equipo nuevo: el original no cambia."],
+             ["Tema", "Validación en __init__; colecciones como tuple."],
+         ]},
+        {"id": "vehiculos", "titulo": "Vehículo y sus tres categorías",
+         "codigo": {"archivo": "dominio/vehiculos.py", "clases": ["Vehiculo", "TransportePersonas", "VehiculoRescate", "Ambulancia"]},
+         "ficha": [
+             ["Qué pide el informe", "§5.4: transporte de personas (con capacidad de evacuados), vehículo de "
+              "rescate y ambulancia."],
+             ["La idea", "Por defecto un vehículo NO sirve para ninguna misión: la base rechaza "
+                         "verificar_evacuacion/rescate/asistencia y cada categoría redefine solo la suya."],
+             ["Extensión con super()", "TransportePersonas valida su capacidad y llama a super().__init__()."],
+             ["Tema", "Herencia: default redefinible (clase 3, diap. 35) y polimorfismo sin isinstance."],
+         ]},
+        {"id": "flota", "titulo": "Flota y BaseOperativa",
+         "codigo": {"archivo": "dominio/flota.py", "clases": ["BaseOperativa", "Flota"]},
+         "ficha": [
+             ["Qué pide el informe", "§5.1 y §5.2: bases operativas con unidades; una persona, un vehículo o un "
+              "equipo no pueden estar en dos unidades."],
+             ["Por qué existe Flota", "La unicidad entre unidades no la puede controlar una sola unidad: la Flota "
+                                      "ve todas y la verifica antes de incorporar."],
+             ["Tema", "Asignar la responsabilidad a quien tiene la información (CRC, clase 2)."],
+         ]},
+        {"id": "registro", "titulo": "Registro (historial)",
+         "codigo": {"archivo": "dominio/historial.py", "clases": ["Registro"]},
+         "ficha": [
+             ["Qué pide el informe", "§9: cada operación deja quién, cuándo, qué y sobre qué recursos; el "
+              "historial no se modifica."],
+             ["Cómo", "Objeto valor sin setters; las entidades exponen registros como tuple."],
+         ]},
+        {"id": "estados", "titulo": "Los estados también son clases",
+         "codigo": {"archivo": "dominio/mision.py", "clases": ["_Estado", "_Pendiente", "_Asignada", "_EnEjecucion", "_Finalizada", "_Cancelada"]},
+         "ficha": [
+             ["Qué pide el informe", "§8.1: pendiente, asignada, en ejecución, finalizada, cancelada, con "
+              "transiciones permitidas."],
+             ["Cómo", "La base _Estado rechaza todo por defecto. Cada estado redefine solo lo que admite y "
+                      "devuelve el estado siguiente."],
+             ["Dónde más", ["Aviso: _Pendiente, _Aceptado, _Descartado", "Emergencia: _Abierta, _Cerrada",
+                            "Unidad: _Habilitada, _EnMantenimiento, _FueraDeServicio"]],
+             ["Tema", "State (clase 5, diap. 11–17)."],
+         ]},
+        {"id": "errores", "titulo": "Las excepciones del dominio",
+         "codigo": {"archivo": "dominio/errores.py", "texto": "class ErrorDeDominio", "lineas": 122},
+         "ficha": [
+             ["Qué pide el informe", "Rechazar con un motivo cada operación inválida."],
+             ["Cómo", "Todas heredan de ErrorDeDominio y agrupan por familia: AsignacionRechazada reúne "
+                      "UnidadNoHabilitada, VehiculoIncompatible, PersonalInsuficiente…"],
+             ["Herencia múltiple", "UnidadOcupada es AsignacionRechazada y UnidadComprometida a la vez."],
+             ["Tema", "Herencia que solo agrega significado (clase 3, diap. 16–17)."],
+         ]},
+    ],
+}
+
+# Diagrama de relaciones: cajas (x, y, ancho) y aristas.
+CAJAS = {
+    "Nota": (30, 20, 130), "Descarte": (30, 130, 130), "Aviso": (250, 75, 150), "Emergencia": (490, 75, 150),
+    "Mision": (730, 75, 150), "Novedad": (950, 20, 130), "Resultado": (950, 130, 130),
+    "Evacuacion": (555, 200, 135), "Rescate": (700, 200, 100), "AsistenciaSanitaria": (835, 200, 185),
+    "Registro": (250, 230, 150), "Flota": (250, 400, 150), "BaseOperativa": (450, 470, 160),
+    "Unidad": (730, 330, 150), "Persona": (950, 290, 130), "Equipo": (950, 380, 130),
+    "Vehiculo": (730, 460, 150), "TransportePersonas": (540, 560, 180), "VehiculoRescate": (735, 560, 160),
+    "Ambulancia": (910, 560, 140),
+}
+ABSTRACTAS = ["Mision", "Vehiculo"]
+
+RELACIONES = {
+    "id": "relaciones", "tipo": "fichas", "titulo": "Las relaciones", "minutos": 4, "estacion": "dominio",
+    "idea": "Cada flecha del diagrama es una línea de código. Elegí una relación y se marca en los dos lados.",
+    "items": [
+        {"id": "todo", "titulo": "El diagrama completo", "vista": "diagrama", "aristas": "todas",
+         "ficha": [["Cómo leerlo", ["◆ composición: la parte vive dentro del todo",
+                                    "◇ agregación: la parte existe por su cuenta",
+                                    "→ asociación: se conocen", "⇢ dependencia: la usa o la crea, no la guarda",
+                                    "△ herencia"]],
+                   ["Criterio de la cátedra", "Clase 2, diap. 17–23."]]},
+        {"id": "r-notas", "titulo": "Aviso ◆ Nota, Descarte", "vista": "diagrama", "aristas": ["aviso-nota", "aviso-descarte"],
+         "codigo": {"archivo": "dominio/aviso.py", "texto": "self._notas: list[Nota] = []", "lineas": 2},
+         "ficha": [["Tipo", "Composición: la nota no existe fuera de su aviso."],
+                   ["Cardinalidad", ["Aviso 1 → 0..* Nota", "Aviso 1 → 0..1 Descarte"]],
+                   ["En el código", "Listas privadas; la nota se crea adentro de agregar_nota()."]]},
+        {"id": "r-crea", "titulo": "Aviso ⇢ Emergencia", "vista": "diagrama", "aristas": ["aviso-emergencia"],
+         "codigo": {"archivo": "dominio/aviso.py", "texto": "emergencia = Emergencia(self._id", "lineas": 2},
+         "ficha": [["Tipo", "Dependencia: aceptar() crea la emergencia y la devuelve; el aviso no la guarda. "
+                            "La emergencia sí recuerda su aviso (aviso_id)."],
+                   ["Cardinalidad", "Aviso 1 → 0..1 Emergencia. La garantiza el estado: aceptado no se acepta otra vez."],
+                   ["Se ve en", "Recorrido A3 y A4."]]},
+        {"id": "r-misiones", "titulo": "Emergencia ◆ Misión", "vista": "diagrama", "aristas": ["emergencia-mision"],
+         "codigo": {"archivo": "dominio/emergencia.py", "texto": "self._misiones: dict[str, Mision] = {}", "lineas": 1},
+         "ficha": [["Tipo", "Composición: la misión vive dentro de la emergencia y se guarda embebida en su documento."],
+                   ["Cardinalidad", "Emergencia 1 → 0..* Misión"],
+                   ["En el código", "dict privado por id; afuera sale una tupla de VistaMision."]]},
+        {"id": "r-novedades", "titulo": "Misión ◆ Novedad, Resultado", "vista": "diagrama",
+         "aristas": ["mision-novedad", "mision-resultado"],
+         "codigo": {"archivo": "dominio/mision.py", "texto": "self._novedades: list[Novedad] = []", "lineas": 2},
+         "ficha": [["Tipo", "Composición."], ["Cardinalidad", ["Misión 1 → 0..* Novedad", "Misión 1 → 0..1 Resultado"]]]},
+        {"id": "r-herencia-mision", "titulo": "Misión △ Evacuación, Rescate, Asistencia", "vista": "diagrama",
+         "aristas": ["h-evacuacion", "h-rescate", "h-asistencia"],
+         "codigo": {"archivo": "dominio/mision.py", "texto": "class Rescate(Mision):", "lineas": 10},
+         "ficha": [["Tipo", "Herencia de una clase abstracta."],
+                   ["Qué hereda cada una", "El flujo completo (asignar, iniciar, finalizar) y las verificaciones comunes."],
+                   ["Qué pone cada una", "Sus datos de clase y verificar_vehiculo / verificar_equipamiento."]]},
+        {"id": "r-unidad", "titulo": "Misión → Unidad", "vista": "diagrama", "aristas": ["mision-unidad"],
+         "codigo": {"archivo": "dominio/mision.py", "clases": ["_SinUnidad", "_ConUnidad"]},
+         "ficha": [["Tipo", "Asociación: la misión conoce a su unidad mientras la tiene; la unidad recuerda la "
+                            "misión que la compromete (_mision_id)."],
+                   ["Cardinalidad", ["Misión 0..* → 0..1 Unidad", "Unidad → 0..1 misión activa a la vez"]],
+                   ["Null Object", "Sin unidad, _SinUnidad; con unidad, _ConUnidad. Nunca None."],
+                   ["Se ve en", "Recorrido C3."]]},
+        {"id": "r-flota", "titulo": "Flota ◆ Base, Unidad", "vista": "diagrama",
+         "aristas": ["flota-base", "flota-unidad", "base-unidad"],
+         "codigo": {"archivo": "dominio/flota.py", "texto": "self._bases: dict[str, BaseOperativa] = {}", "lineas": 2},
+         "ficha": [["Tipo", ["Flota ◆ BaseOperativa y Flota ◆ Unidad: composición",
+                            "BaseOperativa → Unidad: asociación (la unidad guarda base_id)"]],
+                   ["Cardinalidad", ["Base 1 → 0..* Unidad", "Unidad → exactamente 1 base"]]]},
+        {"id": "r-personal", "titulo": "Unidad ◇ Persona, Vehículo, Equipo", "vista": "diagrama",
+         "aristas": ["unidad-persona", "unidad-vehiculo", "unidad-equipo"],
+         "codigo": {"archivo": "dominio/unidad.py", "texto": "personal_por_id: dict[str, Persona] = {}", "lineas": 12},
+         "ficha": [["Tipo", "Agregación: la persona, el vehículo y el equipo existen por su cuenta; se "
+                            "incorporan, se retiran o se cambian."],
+                   ["Cardinalidad", ["Unidad 1 → 1..* Persona (1 jefe)", "Unidad 1 → 1 Vehículo",
+                                     "Unidad 1 → 0..* Equipo", "Persona → 0..1 Unidad (lo controla la Flota)"]],
+                   ["¿Pertenece?", "tiene_persona(id): pregunta si el id es clave de _personal."]]},
+        {"id": "r-herencia-vehiculo", "titulo": "Vehículo △ tres categorías", "vista": "diagrama",
+         "aristas": ["h-transporte", "h-vrescate", "h-ambulancia"],
+         "codigo": {"archivo": "dominio/vehiculos.py", "clases": ["VehiculoRescate", "Ambulancia"]},
+         "ficha": [["Tipo", "Herencia con default redefinible: la base rechaza todo, la hija habilita lo suyo."],
+                   ["Se ve en", "Recorrido C2 (ambulancia rechazada) y C3 (vehículo de rescate aceptado)."]]},
+        {"id": "r-historial", "titulo": "Aviso, Emergencia, Unidad ◆ Registro", "vista": "diagrama",
+         "aristas": ["aviso-registro", "emergencia-registro", "unidad-registro"],
+         "codigo": {"archivo": "dominio/aviso.py", "texto": "self._registros: list[Registro] = [primer_registro]", "lineas": 1},
+         "ficha": [["Tipo", "Composición: cada entidad lleva su historial."],
+                   ["Cardinalidad", "1 → 1..* Registro (nace con el primero)."]]},
+    ],
+}
+
+ARISTAS = [
+    # id, desde, hasta, tipo, cardinalidad en "desde", cardinalidad en "hasta"
+    ("aviso-nota", "Aviso", "Nota", "composicion", "1", "0..*"),
+    ("aviso-descarte", "Aviso", "Descarte", "composicion", "1", "0..1"),
+    ("aviso-emergencia", "Aviso", "Emergencia", "dependencia", "1", "0..1"),
+    ("emergencia-mision", "Emergencia", "Mision", "composicion", "1", "0..*"),
+    ("mision-novedad", "Mision", "Novedad", "composicion", "1", "0..*"),
+    ("mision-resultado", "Mision", "Resultado", "composicion", "1", "0..1"),
+    ("h-evacuacion", "Evacuacion", "Mision", "herencia", "", ""),
+    ("h-rescate", "Rescate", "Mision", "herencia", "", ""),
+    ("h-asistencia", "AsistenciaSanitaria", "Mision", "herencia", "", ""),
+    ("mision-unidad", "Mision", "Unidad", "asociacion", "0..*", "0..1", 13),
+    ("aviso-registro", "Aviso", "Registro", "composicion", "1", "1..*"),
+    ("emergencia-registro", "Emergencia", "Registro", "composicion", "", ""),
+    ("unidad-registro", "Unidad", "Registro", "composicion", "", ""),
+    ("flota-unidad", "Flota", "Unidad", "composicion", "1", "0..*"),
+    ("flota-base", "Flota", "BaseOperativa", "composicion", "1", "0..*"),
+    ("base-unidad", "BaseOperativa", "Unidad", "asociacion", "1", "0..*"),
+    ("unidad-persona", "Unidad", "Persona", "agregacion", "1", "1..*"),
+    ("unidad-equipo", "Unidad", "Equipo", "agregacion", "1", "0..*"),
+    ("unidad-vehiculo", "Unidad", "Vehiculo", "agregacion", "1", "1"),
+    ("h-transporte", "TransportePersonas", "Vehiculo", "herencia", "", ""),
+    ("h-vrescate", "VehiculoRescate", "Vehiculo", "herencia", "", ""),
+    ("h-ambulancia", "Ambulancia", "Vehiculo", "herencia", "", ""),
+]
+
+ARQUITECTURA = {
+    "id": "arquitectura", "tipo": "fichas", "titulo": "Arquitectura y persistencia", "minutos": 4,
+    "idea": "Lo que no se ve: cómo se arma la aplicación, cómo se guarda y quién puede entrar.",
+    "items": [
+        {"id": "capas", "titulo": "Las capas y hacia dónde apuntan", "estacion": "router",
+         "codigo": {"archivo": "app/main.py", "funciones": ["crear_aplicacion"]},
+         "ficha": [["Regla", "router → servicio → dominio. El dominio no importa nada de app/ (lo verifica "
+                             "test_diseno.py)."],
+                   ["Dónde se arma", "crear_aplicacion() crea los servicios una sola vez con sus repositorios: "
+                                     "en los tests, en memoria; en producción, MongoDB."],
+                   ["Tema", "Arquitectura por capas (clase 10, diap. 6–8)."]]},
+        {"id": "repositorio", "titulo": "Repository: un contrato, dos implementaciones", "estacion": "repositorio",
+         "codigo": {"archivo": "app/emergencias/repository.py", "texto": "class RepositorioEmergencias(Protocol):", "lineas": 30},
+         "ficha": [["Qué es", "Protocol define qué métodos tiene que tener un repositorio. El servicio depende de "
+                              "ese contrato, no de Mongo."],
+                   ["Implementaciones", ["En memoria: para los tests", "MongoDB: mongo_repository.py"]],
+                   ["Tema", "Repository (clase 10, diap. 10)."]]},
+        {"id": "documento", "titulo": "El documento y sus versiones", "estacion": "mongo",
+         "codigo": {"archivo": "app/emergencias/esquema_mongo.py", "texto": "VERSION_ESQUEMA = 3", "lineas": 22},
+         "ficha": [["Qué guarda Mongo", "Cada documento lleva su número de versión. Al leer, migrar() aplica una "
+                                        "por una las funciones que lo llevan a la versión actual."],
+                   ["Historia", ["v1: emergencia sin misiones", "v2: agrega misiones",
+                                 "v3: la cantidad de personas con campo propio"]],
+                   ["Por qué", "El dominio cambia sin romper los datos ya guardados. Hay un test por migración."]]},
+        {"id": "seguridad", "titulo": "Keycloak: quién es y qué puede", "estacion": "seguridad",
+         "codigo": {"archivo": "app/auth/dependencies.py", "funciones": ["usuario_actual", "requiere"]},
+         "imagenes": ["img/kc-roles.webp"],
+         "ficha": [["Primer nivel", "usuario_actual() verifica el token contra Keycloak; requiere(Perfil.X) "
+                                    "controla el perfil en cada ruta."],
+                   ["Segundo nivel", "Lo decide el dominio: ¿es su aviso?, ¿es el jefe de esa unidad? (recorrido D1)."],
+                   ["Tema", "Autenticación y autorización (clase 12)."]]},
+        {"id": "errores-http", "titulo": "Del error del dominio al código HTTP", "estacion": "router",
+         "codigo": {"archivo": "app/internal/errores_http.py", "texto": "ERRORES_PROHIBIDO = (", "lineas": 70},
+         "ficha": [["Cómo", "Cuatro manejadores: 404, 403, 409 y 422. FastAPI elige el más específico."],
+                   ["Por qué", "El dominio no conoce HTTP. Los routers no tienen try/except."],
+                   ["Tema", "Mapeo centralizado de errores (clase 11)."]]},
+        {"id": "swagger", "titulo": "Swagger: /docs", "estacion": "cliente",
+         "imagenes": ["img/docs-rutas.webp", "img/docs-authorized.webp"],
+         "ficha": [["Qué es", "FastAPI genera la documentación de todas las rutas con sus esquemas Pydantic; "
+                              "con Authorize se prueban con un token real."]]},
+        {"id": "docker", "titulo": "Docker: todo con un comando", "estacion": "cliente",
+         "codigo": {"archivo": "docker-compose.yaml", "texto": "services:", "lineas": 60},
+         "imagenes": ["img/desktop.webp"],
+         "ficha": [["Qué levanta", "docker compose up: la API, MongoDB y Keycloak con el realm importado."]]},
+    ],
+}

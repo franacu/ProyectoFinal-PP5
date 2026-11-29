@@ -40,14 +40,14 @@ Lector = Annotated[Usuario, Depends(requiere(Perfil.REPORTANTE, Perfil.OPERADOR,
 
 class Router:
     def __init__(self) -> None:
-        r = self.router = APIRouter(prefix="/avisos", tags=["avisos"])
-        r.add_api_route("", self.registrar, methods=["POST"], status_code=status.HTTP_201_CREATED)
-        r.add_api_route("", self.listar, methods=["GET"])
-        r.add_api_route("/{aviso_id}", self.obtener, methods=["GET"])
-        r.add_api_route("/{aviso_id}/emergencia", self.emergencia, methods=["GET"])
-        r.add_api_route("/{aviso_id}/notas", self.agregar_nota, methods=["POST"], status_code=status.HTTP_201_CREATED)
-        r.add_api_route("/{aviso_id}/descarte", self.descartar, methods=["POST"])
-        r.add_api_route("/{aviso_id}/aceptacion", self.aceptar, methods=["POST"], status_code=status.HTTP_201_CREATED)
+        rutas = self.router = APIRouter(prefix="/avisos", tags=["avisos"])
+        rutas.add_api_route("", self.registrar, methods=["POST"], status_code=status.HTTP_201_CREATED)
+        rutas.add_api_route("", self.listar, methods=["GET"])
+        rutas.add_api_route("/{aviso_id}", self.obtener, methods=["GET"])
+        rutas.add_api_route("/{aviso_id}/emergencia", self.emergencia, methods=["GET"])
+        rutas.add_api_route("/{aviso_id}/notas", self.agregar_nota, methods=["POST"], status_code=status.HTTP_201_CREATED)
+        rutas.add_api_route("/{aviso_id}/descarte", self.descartar, methods=["POST"])
+        rutas.add_api_route("/{aviso_id}/aceptacion", self.aceptar, methods=["POST"], status_code=status.HTTP_201_CREATED)
 
     def registrar(self, datos: AvisoCrear, servicio: Servicio, usuario: Reportante) -> AvisoDetalle:
         """El reportante es quien está autenticado: no se acepta en el cuerpo."""

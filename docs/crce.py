@@ -68,5 +68,5 @@ def _huella(nombre):
 HTML = (HTML.replace('src="backend_presentacion.html"', f'src="backend_presentacion.html?v={_huella("backend_presentacion.html")}"')
             .replace('src="diagrama.html"', f'src="diagrama.html?v={_huella("diagrama.html")}"'))
 (AQUI / "crce.html").write_text(HTML, encoding="utf-8")
-(AQUI / "index.html").write_text(HTML, encoding="utf-8")  # GitHub Pages sirve index.html en la raíz
-print("docs/crce.html e index.html listos")
+(AQUI / "anterior.html").write_text(HTML, encoding="utf-8")  # el sitio anterior; la portada es recorrido/
+print("docs/crce.html y anterior.html listos")

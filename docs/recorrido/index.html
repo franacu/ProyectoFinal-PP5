@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRCE · recorrido del backend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  clara y de trabajo: una consola de despacho que se explica sola en un proyector.
+   IDEA   el pedido HTTP es un móvil despachado que recorre estaciones (seguridad, router,
+          servicio, dominio, repositorio, Mongo) como en un plano de ruta.
+   PICTURE la franja de ruta arriba, con la estación activa encendida; debajo, el código real
+          con la sentencia que corre marcada con resaltador.
+   COLOUR blanco y tinta; cada capa tiene su color; resaltador amarillo de alta visibilidad;
+          rojo solo para excepciones; verde Mongo solo para la base.
+   TYPE   Barlow Condensed (rotulación de vehículos de emergencia), Barlow, IBM Plex Mono.
+   LAYOUT  guion | código | estado (variables, nota, base); línea de tiempo al pie. */
+:root{color-scheme:light dark;--titulo:"Barlow Condensed","Arial Narrow",sans-serif;--texto:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --bg:light-dark(#ffffff,#12151a);--panel:light-dark(#f4f5f7,#1a1e25);--line:light-dark(#d9dce1,#2c323c);
+  --ink:light-dark(#15171c,#e9ecf1);--soft:light-dark(#5b6270,#9aa3b2);
+  --marca:light-dark(#ffe066,#5c4a00);--marca-borde:#f2b600;
+  --seguridad:#6b4ea2;--router:#1f6fb2;--servicio:#0f8b8d;--dominio:#c2410c;--repositorio:#4b5563;
+  --esquema:#4b5563;--dto:#1f6fb2;--mongo:#13795b;--errores:#d7261e;--app:#4b5563;--cliente:#15171c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--texto);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--marca-borde);outline-offset:2px}
+.app{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100vh}
+
+/* encabezado y etapas */
+header{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line)}
+header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none}
+.etapas{display:flex;gap:4px;overflow-x:auto}
+.etapas button{flex:none;border:0;background:none;padding:8px 9px;border-radius:6px;white-space:nowrap;
+  font:600 17px/1 var(--titulo);color:var(--soft)}
+.etapas button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.etapas small{font:500 13px var(--texto);opacity:.75;margin-left:6px}
+
+/* ruta */
+.ruta{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:14px 20px 10px;border-bottom:1px solid var(--line);position:relative}
+.estacion{position:relative;text-align:center;padding-top:30px}
+.estacion::before{content:"";position:absolute;top:10px;left:0;right:0;height:4px;background:var(--line)}
+.estacion:first-child::before{left:50%}.estacion:last-child::before{right:50%}
+.estacion i{position:absolute;top:2px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;
+  background:var(--bg);border:4px solid var(--c);transition:transform .25s}
+.estacion b{display:block;font:600 16px/1.1 var(--titulo);color:var(--soft)}
+.estacion span{display:block;font-size:12px;color:var(--soft)}
+.estacion.activa i{background:var(--c);transform:scale(1.35);box-shadow:0 0 0 6px color-mix(in srgb,var(--c) 22%,transparent)}
+.estacion.activa b{color:var(--c)}
+.estacion.recorrida i{background:color-mix(in srgb,var(--c) 45%,var(--bg))}
+.estacion.error i{border-color:var(--errores);background:var(--errores)}
+
+/* cuerpo */
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
+.col{min-height:0;overflow:auto;padding:16px 18px}
+.guion{border-right:1px solid var(--line)}
+.guion h2{font:700 28px/1.05 var(--titulo);margin:0 0 6px;text-wrap:balance}
+.guion .idea{color:var(--soft);margin:0 0 14px}
+.pedidos{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px}
+.pedidos button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center}
+.pedidos button[aria-current=true]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.pedidos .clave{font:600 13px var(--mono);color:var(--soft)}
+.pedidos .tit{font-weight:500;line-height:1.25}
+.pedidos .ruta-http{grid-column:2/4;font:12px var(--mono);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cod{font:600 12px var(--mono);padding:2px 6px;border-radius:4px;color:#fff;background:var(--mongo)}
+.cod.c4{background:var(--errores)}
+.decis h3{font:600 15px var(--texto);margin:0 0 6px;color:var(--soft)}
+.decis ul{margin:0;padding-left:18px}.decis li{margin-bottom:6px}
+
+/* código */
+.centro{display:grid;grid-template-rows:auto minmax(0,1fr);padding:0;min-height:0;overflow:hidden}
+.donde{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.donde .archivo{font:600 14px var(--mono)}
+.pila{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.pila span{font:12px var(--mono);padding:2px 6px;border-radius:4px;background:var(--panel);border-left:3px solid var(--c)}
+.pila span:last-child{background:color-mix(in srgb,var(--c) 16%,var(--bg))}
+.codigo{position:relative;overflow:auto;font:13.5px/1.6 var(--mono);padding:8px 0 40vh;tab-size:4}
+.codigo .l{display:grid;grid-template-columns:4.2em 1fr;white-space:pre;padding-right:16px}
+.codigo .n{color:var(--soft);text-align:right;padding-right:14px;user-select:none;opacity:.7}
+.codigo .l.actual{background:var(--marca);box-shadow:inset 4px 0 0 var(--marca-borde)}
+.codigo .l.actual.mal{background:color-mix(in srgb,var(--errores) 18%,var(--bg));box-shadow:inset 4px 0 0 var(--errores)}
+.codigo .l.entrada{background:color-mix(in srgb,var(--marca) 45%,var(--bg))}
+.kw{color:light-dark(#7c2d92,#d8a4ff);font-weight:500}.st{color:light-dark(#0b6b3a,#8fe0b0)}
+.cm{color:var(--soft);font-style:italic}.dc{color:var(--soft)}.nu{color:light-dark(#9a3412,#ffb38a)}
+.de{color:light-dark(#1f6fb2,#8cc4ff);font-weight:600}
+.fichas{padding:24px 18px}
+
+/* panel derecho */
+.estado{border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.caja h3{font:600 13px var(--texto);color:var(--soft);margin:0 0 6px}
+.nota{border:2px solid var(--ink);border-radius:10px;padding:12px 14px;background:var(--bg)}
+.nota h4{font:700 21px/1.1 var(--titulo);margin:0 0 6px}
+.nota p{margin:0 0 8px}
+.nota .tema{display:inline-block;font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--marca)}
+.nota.vacia{border-style:dashed;border-color:var(--line);color:var(--soft)}
+.paso{border-radius:10px;padding:10px 12px;background:var(--panel);font-size:14px}
+.paso .que{font:600 17px/1.2 var(--titulo)}
+.paso code{font:13px var(--mono);overflow-wrap:anywhere}
+.paso.mal{background:color-mix(in srgb,var(--errores) 14%,var(--bg));border-left:4px solid var(--errores)}
+.vars{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:2px 10px;font:12.5px var(--mono)}
+.vars dt{color:var(--soft)}.vars dd{margin:0;overflow-wrap:anywhere}
+.vars .cambio{background:var(--marca);border-radius:3px}
+.json{font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border-radius:8px;padding:10px;max-height:340px;overflow:auto;margin:0}
+.json .mas{background:color-mix(in srgb,var(--mongo) 25%,var(--bg))}
+.base{border:2px solid var(--mongo);border-radius:10px;padding:10px 12px}
+.base .op{font:600 13px var(--mono);color:var(--mongo);margin-bottom:6px;overflow-wrap:anywhere}
+.colecciones{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.colecciones span{font:12px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--mongo);color:var(--mongo)}
+.colecciones span.toc{background:var(--mongo);color:#fff}
+
+/* línea de tiempo */
+footer{border-top:1px solid var(--line);padding:8px 20px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.controles{display:flex;gap:6px}
+.controles button{min-width:44px;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-weight:600}
+.tiempo{display:flex;height:34px;align-items:stretch;gap:1px;cursor:pointer}
+.tiempo i{flex:1;background:var(--c);opacity:.35;position:relative;border-radius:1px}
+.tiempo i.hecho{opacity:.85}.tiempo i.aqui{opacity:1;outline:2px solid var(--ink);z-index:1}
+.tiempo i.conNota::after{content:"";position:absolute;left:50%;top:-6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--marca-borde)}
+.tiempo i.mal{background:var(--errores)}
+.contador{font:13px var(--mono);color:var(--soft);white-space:nowrap}
+.teclas{font-size:12px;color:var(--soft)}
+kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
+
+/* fichas */
+.items{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.items button{width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:7px 10px;font-weight:500;line-height:1.25}
+.items button[aria-current=true]{border-color:var(--ink);background:var(--panel);box-shadow:inset 4px 0 0 var(--ink)}
+.items button:hover{background:var(--panel)}
+.ficha section{margin-bottom:14px}
+.ficha h3{font:600 13px var(--texto);color:var(--soft);margin:0 0 4px}
+.ficha p{margin:0}.ficha ul{margin:0;padding-left:18px}.ficha li{margin-bottom:3px;overflow-wrap:anywhere}
+.ficha h2{font:700 26px/1.1 var(--titulo);margin:0 0 12px;text-wrap:balance}
+.ir{display:inline-block;margin-top:6px;border:2px solid var(--ink);background:var(--bg);border-radius:8px;padding:8px 12px;font-weight:600;min-height:44px}
+.ficha figure{margin:0 0 12px}.ficha img{width:100%;border:1px solid var(--line);border-radius:8px}
+.lienzo{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;overflow:hidden}
+.lienzo.partido{grid-template-rows:minmax(0,62%) minmax(0,1fr)}
+.lienzo.partido .codigo{border-top:1px solid var(--line);padding-bottom:20px}
+.dibujo{min-height:0;padding:6px 10px;overflow:auto}
+.dibujo svg{width:100%;height:100%;display:block}
+.codigo .l.rango{background:color-mix(in srgb,var(--marca) 30%,var(--bg));box-shadow:inset 4px 0 0 var(--marca-borde)}
+.flujo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-content:center;height:100%;padding:24px}
+.flujo div{border:2px solid var(--ink);border-radius:12px;padding:14px;position:relative;background:var(--bg)}
+.flujo div:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translate(50%,-50%);font:700 24px var(--titulo)}
+.flujo b{display:block;font:700 22px/1.1 var(--titulo)}.flujo span{display:block;color:var(--soft);margin:6px 0 10px}
+.flujo code{font:600 14px var(--mono);background:var(--marca);padding:2px 6px;border-radius:4px}
+.imagenes{display:grid;gap:14px;padding:16px;overflow:auto;align-content:start}
+.imagenes img{width:100%;border:1px solid var(--line);border-radius:10px}
+.pruebas{padding:28px;overflow:auto}
+.pruebas .grande{font:700 clamp(40px,6vw,72px)/1 var(--titulo)}
+.pruebas .grande small{font-size:.45em;color:var(--soft);font-weight:600}
+.barras{display:grid;gap:6px;margin-top:22px;max-width:760px}
+.barras div{display:grid;grid-template-columns:210px minmax(0,1fr) 40px;gap:10px;align-items:center;font:13px var(--mono)}
+.barras i{display:block;height:14px;background:var(--mongo);border-radius:3px}
+.barras b{text-align:right}
+svg .caja rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+svg .caja text{fill:var(--ink);font:600 16px var(--texto);text-anchor:middle}
+svg .caja .abs{font:italic 11px var(--texto);fill:var(--soft)}
+svg .caja.abstracta .nombre{font-style:italic}
+svg .arista path{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .arista.dependencia path{stroke-dasharray:6 5}
+svg .arista text{font:600 12px var(--mono);fill:var(--soft)}
+svg .apagado{opacity:.18}
+svg .marcado path{stroke-width:3.5;stroke:var(--dominio)}
+svg .marcado text{fill:var(--dominio)}
+svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in srgb,var(--dominio) 8%,var(--bg))}
+@media(max-width:1100px){main{grid-template-columns:240px minmax(0,1fr) 320px}}
+@media(max-width:800px){body{overflow:auto}.app{height:auto}main{grid-template-columns:1fr}.guion,.estado{border:0}.codigo{max-height:60vh;padding-bottom:20px}.ruta{grid-template-columns:repeat(4,1fr);row-gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>CRCE · backend</h1>
+    <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
+  </header>
+  <div class="ruta" id="ruta"></div>
+  <main>
+    <section class="col guion">
+      <h2 id="etapa-titulo"></h2>
+      <p class="idea" id="etapa-idea"></p>
+      <ul class="pedidos" id="pedidos"></ul>
+      <ul class="items" id="items"></ul>
+      <div class="decis" id="bloque-decis"><h3>Qué decís</h3><ul id="decis"></ul></div>
+    </section>
+    <section class="centro">
+      <div class="donde"><span class="archivo" id="archivo"></span><span class="pila" id="pila"></span></div>
+      <div class="lienzo" id="lienzo">
+        <div class="dibujo" id="dibujo" hidden></div>
+        <div class="codigo" id="codigo" tabindex="0" aria-label="Código fuente"></div>
+      </div>
+    </section>
+    <section class="col estado">
+      <div class="ficha" id="ficha" hidden></div>
+      <div id="nota"></div>
+      <div id="paso"></div>
+      <div class="caja" id="caja-base"></div>
+      <div class="caja" id="caja-vars"><h3>Variables de la función que corre</h3><dl class="vars" id="vars"></dl></div>
+    </section>
+  </main>
+  <footer>
+    <div class="controles">
+      <button id="atras" aria-label="Paso anterior">←</button>
+      <button id="adelante" aria-label="Paso siguiente">→</button>
+      <button id="nota-sig" aria-label="Próximo punto clave">★</button>
+      <button id="play" aria-label="Reproducir">▶</button>
+    </div>
+    <div class="tiempo" id="tiempo" role="slider" aria-label="Línea de tiempo del pedido" tabindex="0"></div>
+    <div><div class="contador" id="contador"></div>
+      <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir</div></div>
+  </footer>
+</div>
+<script src="datos.js"></script>
+<script>
+{
+const R = window.RECORRIDO;
+const ESTACIONES = [
+  ["cliente", "Cliente HTTP", "JSON + token"],
+  ["seguridad", "Seguridad", "Keycloak · perfiles"],
+  ["router", "Router", "FastAPI · DTO"],
+  ["servicio", "Servicio", "caso de uso"],
+  ["dominio", "Dominio", "reglas"],
+  ["repositorio", "Repositorio", "objeto ⇄ documento"],
+  ["mongo", "MongoDB", "colecciones"],
+];
+const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"router",
+  servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
+const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso → emergencia", mision:"Emergencia → misión",
+  asignacion:"Asignación", ejecucion:"Ejecución y cierre", arquitectura:"Arquitectura", cierre:"Los 19 PV"};
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const pedidoPorClave = {};
+for (const p of R.pedidos) pedidoPorClave[p.clave] = p;
+
+/* pasos de un pedido: pedido HTTP, pasos grabados, respuesta HTTP */
+const cachePasos = {};
+function pasosDe(clave) {
+  if (cachePasos[clave]) return cachePasos[clave];
+  const p = pedidoPorClave[clave];
+  const lista = [{tipo:"pedido", capa:"cliente"}];
+  let ultimaLinea = null;   // los resúmenes y las operaciones de base se muestran en la línea que los llamó
+  for (const paso of p.pasos) {
+    const lugar = ultimaLinea ? {archivo:ultimaLinea.archivo, linea:ultimaLinea.linea, desde:ultimaLinea.desde, hasta:ultimaLinea.hasta, valores:ultimaLinea.valores} : {};
+    if (paso.tipo === "base") lista.push({...paso, ...lugar, capa:"mongo"});
+    else if (paso.tipo === "resumen" || paso.tipo === "grupo") lista.push({...paso, ...lugar});
+    else lista.push(paso);
+    if (paso.tipo === "linea") ultimaLinea = paso;
+  }
+  lista.push({tipo:"respuesta", capa:"cliente"});
+  return cachePasos[clave] = lista;
+}
+
+/* resaltado de Python, simple y suficiente */
+const KW = /\b(def|class|return|if|elif|else|for|in|not|and|or|is|None|True|False|raise|try|except|finally|import|from|as|pass|with|self|cls|lambda|while|break|continue|del)\b/g;
+function resaltar(linea) {
+  let html = "", resto = linea;
+  const m = resto.match(/^(\s*)(#.*)$/);
+  if (m) return esc(m[1]) + `<span class="cm">${esc(m[2])}</span>`;
+  const partes = [];
+  const re = /("""[^"]*"""|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|#.*$)/g;
+  let i = 0, t;
+  while ((t = re.exec(resto))) { partes.push([resto.slice(i, t.index), false]); partes.push([t[0], true]); i = re.lastIndex; }
+  partes.push([resto.slice(i), false]);
+  for (const [texto, especial] of partes) {
+    if (especial) html += texto.startsWith("#") ? `<span class="cm">${esc(texto)}</span>` : `<span class="st">${esc(texto)}</span>`;
+    else html += esc(texto).replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')
+      .replace(/(@\w+)/g, '<span class="de">$1</span>');
+  }
+  return html;
+}
+const cacheArchivo = {};
+let archivoMostrado = null;
+function mostrarArchivo(ruta) {
+  if (archivoMostrado === ruta) return;
+  archivoMostrado = ruta;
+  if (!cacheArchivo[ruta]) {
+    cacheArchivo[ruta] = R.codigo[ruta].map((l, i) => `<div class="l" id="L${i+1}"><span class="n">${i+1}</span><span>${resaltar(l) || " "}</span></div>`).join("");
+  }
+  $("codigo").innerHTML = cacheArchivo[ruta];
+}
+
+/* estado de la base en un paso: lo que había antes del pedido + cada replace_one hasta ahí */
+function baseEn(clave, indice) {
+  const p = pedidoPorClave[clave];
+  const estado = {};
+  for (const nombre in p.antes) estado[nombre] = p.antes[nombre].map(d => d);
+  const lista = pasosDe(clave);
+  for (let i = 0; i <= indice; i++) {
+    const paso = lista[i];
+    if (paso.tipo === "base" && paso.operacion === "replace_one") {
+      const docs = estado[paso.coleccion] || (estado[paso.coleccion] = []);
+      const j = docs.findIndex(d => d._id === paso.documento._id);
+      if (j >= 0) docs[j] = paso.documento; else docs.push(paso.documento);
+    }
+  }
+  return estado;
+}
+
+function jsonConCambios(nuevo, anterior) {
+  const lineas = [];
+  for (const clave of Object.keys(nuevo)) {
+    const cambio = !anterior || JSON.stringify(anterior[clave]) !== JSON.stringify(nuevo[clave]);
+    let valor = JSON.stringify(nuevo[clave]);
+    if (valor.length > 140) valor = valor.slice(0, 137) + "…";
+    lineas.push(`<span class="${cambio ? "mas" : ""}">  ${esc(clave)}: ${esc(valor)}</span>`);
+  }
+  return "{\n" + lineas.join(",\n") + "\n}";
+}
+
+/* ── estado de la vista ── */
+const primeraConPedidos = R.etapas.find(x => x.tipo === "reproductor");
+let etapa = 0, clave = primeraConPedidos.pedidos[0], indice = 0, item = 0, reproduciendo = null;
+const esReproductor = () => R.etapas[etapa].tipo === "reproductor";
+
+function textoDeSentencia(paso) {
+  if (!paso.archivo || !R.codigo[paso.archivo]) return "";
+  const desde = paso.desde || paso.linea, hasta = paso.hasta || paso.linea;
+  return R.codigo[paso.archivo].slice(desde - 1, hasta).map(s => s.trim()).join(" ");
+}
+
+function describir(paso, p) {
+  switch (paso.tipo) {
+    case "pedido": return {que:`Llega el pedido HTTP`, html:`<code>${esc(p.metodo)} ${esc(p.ruta)}</code><br>Authorization: Bearer … (token de <b>${esc(p.usuario)}</b>)` +
+      (p.cuerpo ? `<pre class="json">${esc(JSON.stringify(p.cuerpo, null, 2))}</pre>` : "")};
+    case "respuesta": return {que:`Respuesta ${p.codigo}`, mal:p.codigo >= 400, html:`<pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
+    case "entra": {
+      const argumentos = Object.entries(paso.valores).filter(([k]) => k !== "self");
+      return {que:`Entra a ${paso.funcion}`, html:argumentos.length ? "con " + argumentos.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(", ") : ""};
+    }
+    case "sale": return {que:`${paso.funcion} devuelve`, html:`<code>${esc(paso.valor)}</code>`};
+    case "linea": return {que:"Ejecuta", html:`<code>${esc(textoDeSentencia(paso))}</code>`};
+    case "excepcion": return {que:`Lanza ${paso.error}`, mal:true, html:`${esc(paso.mensaje)}<br><small>en ${esc(paso.funcion)}: sube a quien la llamó</small>`};
+    case "resumen": return {que:`Llama a ${paso.funcion}`, mal:!!paso.error, html:`devuelve <code>${esc(paso.error ? "lanza " + paso.error.error : paso.valor)}</code>` +
+      (paso.base.length ? `<br>en la base: ${paso.base.map(b => `<code>${esc(b.operacion)} ${esc(b.coleccion)}</code>`).join(" ")}` : "")};
+    case "grupo": return {que:"Llamadas auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)} → ${esc(l.valor)}</code>`).join("<br>")};
+    case "base": return {que:`MongoDB: ${paso.operacion}`, html:""};
+  }
+  return {que:paso.tipo, html:""};
+}
+
+function render() {
+  $("etapas").innerHTML = R.etapas.map((x, i) => `<button data-etapa="${i}" aria-current="${i === etapa}" title="${esc(x.titulo)}">${i + 1}. ${esc(CORTO[x.id] || x.titulo)}<small>${x.minutos}′</small></button>`).join("");
+  const reproductor = esReproductor();
+  $("pedidos").hidden = !reproductor; $("bloque-decis").hidden = !reproductor; $("items").hidden = reproductor;
+  $("ficha").hidden = reproductor;
+  for (const id of ["nota", "paso", "caja-base", "caja-vars"]) $(id).hidden = !reproductor;
+  if (reproductor) renderReproductor(); else renderFichas();
+}
+
+function renderReproductor() {
+  $("dibujo").hidden = true; $("codigo").hidden = false; $("lienzo").className = "lienzo";
+  const p = pedidoPorClave[clave];
+  const lista = pasosDe(clave);
+  const paso = lista[indice];
+  const e = R.etapas[etapa];
+
+  // pedidos
+  $("etapa-titulo").textContent = e.titulo;
+  $("etapa-idea").textContent = e.idea;
+  $("pedidos").innerHTML = e.pedidos.map(k => { const q = pedidoPorClave[k];
+    return `<li><button data-pedido="${esc(k)}" aria-current="${k === clave}"><span class="clave">${esc(k)}</span><span class="tit">${esc(q.titulo)}</span>
+      <span class="cod ${q.codigo >= 400 ? "c4" : ""}">${q.codigo}</span><span class="ruta-http">${esc(q.metodo)} ${esc(q.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</span></button></li>`; }).join("");
+  $("decis").innerHTML = p.guion.map(t => `<li>${esc(t)}</li>`).join("");
+
+  // ruta: estación activa y las ya recorridas
+  const activa = paso.tipo === "resumen" && paso.base.length ? "repositorio" : ESTACION_DE_CAPA[paso.capa] || "router";
+  const recorridas = new Set();
+  for (let i = 0; i <= indice; i++) recorridas.add(ESTACION_DE_CAPA[lista[i].capa]);
+  const hayError = paso.tipo === "excepcion" || (paso.tipo === "respuesta" && p.codigo >= 400);
+  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<div class="estacion ${id === activa ? "activa" : ""} ${recorridas.has(id) ? "recorrida" : ""} ${hayError && id === activa ? "error" : ""}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></div>`).join("");
+
+  // código
+  const conCodigo = paso.archivo && R.codigo[paso.archivo] && paso.linea;
+  if (conCodigo) {
+    mostrarArchivo(paso.archivo);
+    $("archivo").textContent = paso.archivo + ":" + paso.linea;
+    for (const marcada of $("codigo").querySelectorAll(".actual,.entrada,.rango")) marcada.classList.remove("actual", "entrada", "mal", "rango");
+    const desde = paso.desde || paso.linea, hasta = paso.hasta || paso.linea;
+    for (let n = desde; n <= hasta; n++) {
+      const fila = $("codigo").querySelector("#L" + n);
+      if (fila) { fila.classList.add(paso.tipo === "entra" ? "entrada" : "actual"); if (paso.tipo === "excepcion") fila.classList.add("mal"); }
+    }
+    const primera = $("codigo").querySelector("#L" + desde);
+    if (primera) {
+      const caja = $("codigo");
+      const destino = primera.offsetTop - caja.clientHeight / 2 + primera.offsetHeight;
+      caja.scrollTo({top: Math.max(0, destino), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+    }
+  } else if (paso.tipo === "pedido" || paso.tipo === "respuesta") {
+    archivoMostrado = null;
+    $("codigo").innerHTML = `<div class="fichas">${paso.tipo === "pedido" ? "El pedido todavía no entró al backend." : "El pedido terminó. La respuesta vuelve al cliente."}</div>`;
+    $("archivo").textContent = "";
+  }
+  $("pila").innerHTML = (paso.pila || []).map(f => `<span style="--c:var(--${capaDeFuncion(f)})">${esc(f)}</span>`).join("");
+
+  // paso, nota, variables
+  const d = describir(paso, p);
+  $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}"><div class="que">${esc(d.que)}</div>${d.html}</div>`;
+  if (paso.nota) $("nota").innerHTML = `<div class="nota"><h4>${esc(paso.nota.titulo)}</h4><p>${esc(paso.nota.texto)}</p><span class="tema">${esc(paso.nota.tema)}</span></div>`;
+  else $("nota").innerHTML = `<div class="nota vacia">Sin punto clave en este paso. <kbd>↓</kbd> salta al próximo.</div>`;
+  const valores = paso.valores || {};
+  let previos = {};
+  for (let i = indice - 1; i >= 0; i--) { if (lista[i].funcion === paso.funcion && lista[i].valores) { previos = lista[i].valores; break; } }
+  $("vars").innerHTML = Object.entries(valores).map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${previos[k] !== v && indice ? "cambio" : ""}">${esc(v)}</dd>`).join("") || `<dt>—</dt><dd></dd>`;
+
+  // base
+  const estado = baseEn(clave, indice);
+  const tocadas = new Set();
+  if (paso.tipo === "base") tocadas.add(paso.coleccion);
+  if (paso.tipo === "resumen") for (const b of paso.base) tocadas.add(b.coleccion);
+  let html = `<h3>MongoDB · colección: documentos</h3><div class="colecciones">${["avisos","emergencias","unidades","bases"].map(c => `<span class="${tocadas.has(c) ? "toc" : ""}">${c}: ${(estado[c] || []).length}</span>`).join("")}</div>`;
+  if (paso.tipo === "base") {
+    const filtro = JSON.stringify(paso.filtro);
+    html += `<div class="base"><div class="op">db.${esc(paso.coleccion)}.${esc(paso.operacion)}(${esc(filtro)}${paso.operacion === "replace_one" ? ", documento, upsert=True" : ""})</div>`;
+    if (paso.operacion === "replace_one") html += `<div>${paso.nuevo ? "Documento nuevo" : "Reemplaza el documento: en verde, lo que cambió"}</div><pre class="json">${jsonConCambios(paso.documento, paso.anterior)}</pre>`;
+    else if (paso.documento) html += `<pre class="json">${esc(JSON.stringify(paso.documento, null, 2)).slice(0, 2000)}</pre>`;
+    html += `</div>`;
+  } else if (paso.tipo === "resumen" && paso.base.length) {
+    html += `<div class="base"><div class="op">${paso.base.map(b => `db.${esc(b.coleccion)}.${esc(b.operacion)}(${esc(JSON.stringify(b.filtro || {}))})`).join("<br>")}</div>Lee de la base y reconstruye los objetos del dominio con restaurar().</div>`;
+  }
+  $("caja-base").innerHTML = html;
+  const cambio = $("caja-base").querySelector(".mas");
+  if (cambio) { const caja = cambio.closest(".json"); caja.scrollTop = cambio.offsetTop - caja.offsetTop - 40; }
+
+  // línea de tiempo
+  $("tiempo").innerHTML = lista.map((x, i) => `<i data-i="${i}" title="${esc(x.funcion || x.tipo)}" style="--c:var(--${ESTACION_DE_CAPA[x.capa] || "router"})" class="${i < indice ? "hecho" : ""} ${i === indice ? "aqui" : ""} ${x.nota ? "conNota" : ""} ${x.tipo === "excepcion" ? "mal" : ""}"></i>`).join("");
+  $("contador").textContent = `${clave} · paso ${indice + 1} de ${lista.length}`;
+  $("play").textContent = reproduciendo ? "❚❚" : "▶";
+  try { history.replaceState(null, "", "#" + clave); } catch (error) {}
+}
+
+
+/* ── etapas de fichas ── */
+function ruta(estacionActiva) {
+  $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<div class="estacion ${id === estacionActiva ? "activa" : ""}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></div>`).join("");
+}
+
+function marcarRango(archivo, desde, hasta) {
+  mostrarArchivo(archivo);
+  for (const marcada of $("codigo").querySelectorAll(".actual,.entrada,.rango")) marcada.classList.remove("actual", "entrada", "mal", "rango");
+  for (let n = desde; n <= hasta; n++) { const fila = $("codigo").querySelector("#L" + n); if (fila) fila.classList.add("rango"); }
+  const primera = $("codigo").querySelector("#L" + desde);
+  if (primera) $("codigo").scrollTo({top: Math.max(0, primera.offsetTop - 40)});
+  $("archivo").textContent = `${archivo}:${desde}–${hasta}`;
+}
+
+function centro(caja) {
+  const c = R.diagrama.cajas[caja];
+  return {x: c[0] + c[2] / 2, y: c[1] + 22, w: c[2], h: 44};
+}
+function borde(desde, hacia) {
+  // punto donde la recta entre los centros sale del rectángulo `desde`
+  const dx = hacia.x - desde.x, dy = hacia.y - desde.y;
+  const escala = Math.min(Math.abs((desde.w / 2) / (dx || 1e-9)), Math.abs((desde.h / 2) / (dy || 1e-9)));
+  return {x: desde.x + dx * escala, y: desde.y + dy * escala};
+}
+function dibujarDiagrama(marcadas) {
+  const todas = marcadas === "todas";
+  const usadas = new Set();
+  if (!todas) for (const a of R.diagrama.aristas) if (marcadas.includes(a[0])) { usadas.add(a[1]); usadas.add(a[2]); }
+  let aristas = "";
+  for (const [id, de, a, tipo, cDe, cA, corrimiento] of R.diagrama.aristas) {
+    const p1 = centro(de), p2 = centro(a);
+    if (corrimiento) { p1.x += corrimiento; p2.x += corrimiento; }   // para pasar entre dos cajas
+    const s1 = borde(p1, p2), s2 = borde(p2, p1);
+    const largo = Math.hypot(s2.x - s1.x, s2.y - s1.y) || 1, ux = (s2.x - s1.x) / largo, uy = (s2.y - s1.y) / largo;
+    const etiqueta = (punto, signo, texto) => texto ? `<text x="${punto.x + signo * ux * 22 - uy * 11}" y="${punto.y + signo * uy * 22 + ux * 11 + 4}" text-anchor="middle">${esc(texto)}</text>` : "";
+    const inicio = tipo === "composicion" ? "url(#rombo-lleno)" : tipo === "agregacion" ? "url(#rombo-vacio)" : "none";
+    const fin = tipo === "herencia" ? "url(#triangulo)" : (tipo === "asociacion" || tipo === "dependencia") ? "url(#flecha)" : "none";
+    const clase = todas ? "" : marcadas.includes(id) ? "marcado" : "apagado";
+    aristas += `<g class="arista ${tipo} ${clase}"><path d="M${s1.x},${s1.y} L${s2.x},${s2.y}" marker-start="${inicio}" marker-end="${fin}"/>${etiqueta(s1, 1, cDe)}${etiqueta(s2, -1, cA)}${tipo === "dependencia" ? `<text x="${(s1.x + s2.x) / 2}" y="${(s1.y + s2.y) / 2 - 8}" text-anchor="middle">«crea»</text>` : ""}</g>`;
+  }
+  let cajas = "";
+  for (const nombre in R.diagrama.cajas) {
+    const [x, y, w] = R.diagrama.cajas[nombre];
+    const abstracta = R.diagrama.abstractas.includes(nombre);
+    const clase = todas ? "" : usadas.has(nombre) ? "marcada" : "apagado";
+    cajas += `<g class="caja ${abstracta ? "abstracta" : ""} ${clase}"><rect x="${x}" y="${y}" width="${w}" height="44" rx="6"/>` +
+      `<text class="nombre" x="${x + w / 2}" y="${y + (abstracta ? 20 : 27)}">${esc(nombre)}</text>${abstracta ? `<text class="abs" x="${x + w / 2}" y="${y + 36}">abstracta</text>` : ""}</g>`;
+  }
+  $("dibujo").innerHTML = `<svg viewBox="0 0 1090 620" role="img" aria-label="Diagrama de clases con sus relaciones">
+    <defs>
+      <marker id="rombo-lleno" viewBox="0 0 20 10" refX="19" refY="5" markerWidth="20" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1,5 L10,1 L19,5 L10,9 Z" fill="var(--ink)"/></marker>
+      <marker id="rombo-vacio" viewBox="0 0 20 10" refX="19" refY="5" markerWidth="20" markerHeight="10" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M1,5 L10,1 L19,5 L10,9 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/></marker>
+      <marker id="flecha" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="var(--ink)" stroke-width="1.6"/></marker>
+      <marker id="triangulo" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L15,8 L1,15 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/></marker>
+    </defs><g style="color:var(--ink)">${aristas}</g>${cajas}</svg>`;
+}
+
+function htmlFicha(secciones) {
+  return secciones.map(([titulo, contenido]) => `<section><h3>${esc(titulo)}</h3>${Array.isArray(contenido) ? `<ul>${contenido.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(contenido)}</p>`}</section>`).join("");
+}
+
+function renderFichas() {
+  const e = R.etapas[etapa], it = e.items[item];
+  $("etapa-titulo").textContent = e.titulo;
+  $("etapa-idea").textContent = e.idea;
+  $("items").innerHTML = e.items.map((x, i) => `<li><button data-item="${i}" aria-current="${i === item}">${esc(x.titulo)}</button></li>`).join("");
+  ruta(it.estacion || e.estacion);
+  $("pila").innerHTML = "";
+  $("archivo").textContent = "";
+
+  // centro
+  const dibujo = $("dibujo"), codigo = $("codigo");
+  dibujo.hidden = true; codigo.hidden = false; $("lienzo").className = "lienzo";
+  if (it.vista === "flujo") {
+    dibujo.hidden = false; codigo.hidden = true;
+    dibujo.innerHTML = `<div class="flujo">${R.flujo.map(([quien, que, clase]) => `<div><b>${esc(quien)}</b><span>${esc(que)}</span><code>${esc(clase)}</code></div>`).join("")}</div>`;
+  } else if (it.vista === "pruebas") {
+    dibujo.hidden = false; codigo.hidden = true;
+    const maximo = Math.max(...it.archivos.map(x => x[1]));
+    const total = it.archivos.reduce((suma, x) => suma + x[1], 0);
+    dibujo.innerHTML = `<div class="pruebas"><div class="grande">${total} pruebas<br><small>pytest: ${esc(it.ficha[0][1])}</small></div>
+      <div class="barras">${it.archivos.map(([nombre, n]) => `<div><span>${esc(nombre)}</span><i style="width:${(n / maximo * 100).toFixed(1)}%"></i><b>${n}</b></div>`).join("")}</div></div>`;
+  } else if (it.vista === "diagrama") {
+    dibujo.hidden = false;
+    dibujarDiagrama(it.aristas);
+    if (it.archivo) { $("lienzo").className = "lienzo partido"; marcarRango(it.archivo, it.desde, it.hasta); }
+    else codigo.hidden = true;
+  } else if (it.archivo) {
+    marcarRango(it.archivo, it.desde, it.hasta);
+  } else if (it.imagenes) {
+    dibujo.hidden = false; codigo.hidden = true;
+    dibujo.innerHTML = `<div class="imagenes">${it.imagenes.map(src => `<img src="${esc(src)}" alt="">`).join("")}</div>`;
+  }
+
+  // ficha
+  let html = `<h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
+  if (it.archivo && it.imagenes) html += it.imagenes.map(src => `<figure><img src="${esc(src)}" alt=""></figure>`).join("");
+  if (it.recorrido) html += `<button class="ir" data-ir="${esc(it.recorrido)}">Verlo ejecutarse: ${esc(it.recorrido)} →</button>`;
+  $("ficha").innerHTML = html;
+
+  // pie
+  $("tiempo").innerHTML = e.items.map((x, i) => `<i data-item="${i}" title="${esc(x.titulo)}" style="--c:var(--${x.estacion || e.estacion || "dominio"})" class="${i < item ? "hecho" : ""} ${i === item ? "aqui" : ""}"></i>`).join("");
+  $("contador").textContent = `${e.titulo} · ${item + 1} de ${e.items.length}`;
+  try { history.replaceState(null, "", "#" + e.id + "-" + it.id); } catch (error) {}
+}
+function irAItem(i) { const n = R.etapas[etapa].items.length; item = Math.max(0, Math.min(n - 1, i)); render(); }
+function irAEtapa(i) {
+  etapa = i; item = 0;
+  if (esReproductor()) { clave = R.etapas[etapa].pedidos[0]; indice = 0; }
+  render();
+}
+
+function capaDeFuncion(nombre) {
+  for (const paso of pasosDe(clave)) if (paso.funcion === nombre) return ESTACION_DE_CAPA[paso.capa] || "router";
+  return "router";
+}
+
+function irA(i) {
+  if (!esReproductor()) return irAItem(i);
+  const n = pasosDe(clave).length; indice = Math.max(0, Math.min(n - 1, i)); render();
+}
+function siguienteCapa() {
+  if (!esReproductor()) return irAItem(item + 1);
+  const lista = pasosDe(clave), actual = ESTACION_DE_CAPA[lista[indice].capa];
+  for (let i = indice + 1; i < lista.length; i++) if (ESTACION_DE_CAPA[lista[i].capa] !== actual) return irA(i);
+  irA(lista.length - 1);
+}
+function siguienteNota(direccion) {
+  if (!esReproductor()) return irAItem(item + direccion);
+  const lista = pasosDe(clave);
+  for (let i = indice + direccion; i >= 0 && i < lista.length; i += direccion) if (lista[i].nota || lista[i].tipo === "respuesta") return irA(i);
+}
+function elegirPedido(k) { clave = k; indice = 0; render(); }
+function alternar() {
+  if (!esReproductor()) return;
+  if (reproduciendo) { clearInterval(reproduciendo); reproduciendo = null; }
+  else reproduciendo = setInterval(() => { if (indice >= pasosDe(clave).length - 1) alternar(); else irA(indice + 1); }, 650);
+  render();
+}
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("button,[data-i],[data-item]");
+  if (!b) return;
+  if (b.dataset.etapa) irAEtapa(+b.dataset.etapa);
+  else if (b.dataset.item) irAItem(+b.dataset.item);
+  else if (b.dataset.ir) { etapa = R.etapas.findIndex(x => x.tipo === "reproductor" && x.pedidos.includes(b.dataset.ir)); elegirPedido(b.dataset.ir); }
+  else if (b.dataset.pedido) elegirPedido(b.dataset.pedido);
+  else if (b.dataset.i) irA(+b.dataset.i);
+  else if (b.id === "atras") irA(indice - 1);
+  else if (b.id === "adelante") irA(indice + 1);
+  else if (b.id === "nota-sig") siguienteNota(1);
+  else if (b.id === "play") alternar();
+});
+document.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowRight" && ev.shiftKey) { siguienteCapa(); ev.preventDefault(); }
+  else if (ev.key === "ArrowRight") { irA(indice + 1); ev.preventDefault(); }
+  else if (ev.key === "ArrowLeft") { irA(indice - 1); ev.preventDefault(); }
+  else if (ev.key === "ArrowDown") { siguienteNota(1); ev.preventDefault(); }
+  else if (ev.key === "ArrowUp") { siguienteNota(-1); ev.preventDefault(); }
+  else if (ev.key === " ") { alternar(); ev.preventDefault(); }
+  else if ((ev.key === "PageDown" || ev.key === "PageUp") && !esReproductor()) {
+    const j = etapa + (ev.key === "PageDown" ? 1 : -1);
+    if (j >= 0 && j < R.etapas.length) irAEtapa(j);
+    ev.preventDefault();
+  }
+  else if (ev.key === "PageDown" || ev.key === "PageUp") {
+    const pedidos = R.etapas[etapa].pedidos, j = pedidos.indexOf(clave) + (ev.key === "PageDown" ? 1 : -1);
+    if (j >= 0 && j < pedidos.length) elegirPedido(pedidos[j]);
+    ev.preventDefault();
+  }
+});
+
+const inicial = location.hash.slice(1);
+if (pedidoPorClave[inicial]) { clave = inicial; etapa = R.etapas.findIndex(x => x.tipo === "reproductor" && x.pedidos.includes(inicial)); }
+else {
+  for (let i = 0; i < R.etapas.length; i++) {
+    const x = R.etapas[i];
+    if (x.tipo !== "fichas") continue;
+    const j = x.items.findIndex(it => inicial === x.id + "-" + it.id);
+    if (inicial === x.id || j >= 0) { etapa = i; item = Math.max(0, j); }
+  }
+}
+render();
+}
+</script>
+</body>
+</html>

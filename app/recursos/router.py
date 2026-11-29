@@ -41,21 +41,21 @@ _CREADO = status.HTTP_201_CREATED
 
 class Router:
     def __init__(self) -> None:
-        r = self.router = APIRouter(tags=["recursos"])
-        r.add_api_route("/bases", self.bases, methods=["GET"])
-        r.add_api_route("/bases", self.registrar_base, methods=["POST"], status_code=_CREADO)
-        r.add_api_route("/unidades", self.unidades, methods=["GET"])
-        r.add_api_route("/unidades", self.registrar_unidad, methods=["POST"], status_code=_CREADO)
-        r.add_api_route("/unidades/{unidad_id}", self.unidad, methods=["GET"])
-        r.add_api_route("/unidades/{unidad_id}/personal", self.incorporar_personal, methods=["POST"])
-        r.add_api_route("/unidades/{unidad_id}/personal/{persona_id}", self.retirar_personal, methods=["DELETE"])
-        r.add_api_route("/unidades/{unidad_id}/vehiculo", self.cambiar_vehiculo, methods=["PUT"])
-        r.add_api_route("/unidades/{unidad_id}/vehiculo/condicion", self.condicion_vehiculo, methods=["PUT"])
-        r.add_api_route("/unidades/{unidad_id}/equipamiento", self.incorporar_equipo, methods=["POST"])
-        r.add_api_route("/unidades/{unidad_id}/equipamiento/{equipo_id}", self.retirar_equipo, methods=["DELETE"])
-        r.add_api_route("/unidades/{unidad_id}/equipamiento/{equipo_id}/condicion", self.condicion_equipo,
+        rutas = self.router = APIRouter(tags=["recursos"])
+        rutas.add_api_route("/bases", self.bases, methods=["GET"])
+        rutas.add_api_route("/bases", self.registrar_base, methods=["POST"], status_code=_CREADO)
+        rutas.add_api_route("/unidades", self.unidades, methods=["GET"])
+        rutas.add_api_route("/unidades", self.registrar_unidad, methods=["POST"], status_code=_CREADO)
+        rutas.add_api_route("/unidades/{unidad_id}", self.unidad, methods=["GET"])
+        rutas.add_api_route("/unidades/{unidad_id}/personal", self.incorporar_personal, methods=["POST"])
+        rutas.add_api_route("/unidades/{unidad_id}/personal/{persona_id}", self.retirar_personal, methods=["DELETE"])
+        rutas.add_api_route("/unidades/{unidad_id}/vehiculo", self.cambiar_vehiculo, methods=["PUT"])
+        rutas.add_api_route("/unidades/{unidad_id}/vehiculo/condicion", self.condicion_vehiculo, methods=["PUT"])
+        rutas.add_api_route("/unidades/{unidad_id}/equipamiento", self.incorporar_equipo, methods=["POST"])
+        rutas.add_api_route("/unidades/{unidad_id}/equipamiento/{equipo_id}", self.retirar_equipo, methods=["DELETE"])
+        rutas.add_api_route("/unidades/{unidad_id}/equipamiento/{equipo_id}/condicion", self.condicion_equipo,
                         methods=["PUT"])
-        r.add_api_route("/unidades/{unidad_id}/condicion", self.cambiar_condicion, methods=["PUT"])
+        rutas.add_api_route("/unidades/{unidad_id}/condicion", self.cambiar_condicion, methods=["PUT"])
 
     # ── Consultas ──────────────────────────────────────────────
 

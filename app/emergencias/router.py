@@ -48,22 +48,22 @@ _MISION = "/{emergencia_id}/misiones/{mision_id}"
 
 class Router:
     def __init__(self) -> None:
-        r = self.router = APIRouter(prefix="/emergencias", tags=["emergencias y misiones"])
-        r.add_api_route("", self.abiertas_por_prioridad, methods=["GET"])
-        r.add_api_route("/todas", self.todas, methods=["GET"])
-        r.add_api_route("/{emergencia_id}", self.obtener, methods=["GET"])
-        r.add_api_route("/{emergencia_id}/historial", self.historial, methods=["GET"])
-        r.add_api_route("/{emergencia_id}/misiones", self.crear_mision, methods=["POST"],
+        rutas = self.router = APIRouter(prefix="/emergencias", tags=["emergencias y misiones"])
+        rutas.add_api_route("", self.abiertas_por_prioridad, methods=["GET"])
+        rutas.add_api_route("/todas", self.todas, methods=["GET"])
+        rutas.add_api_route("/{emergencia_id}", self.obtener, methods=["GET"])
+        rutas.add_api_route("/{emergencia_id}/historial", self.historial, methods=["GET"])
+        rutas.add_api_route("/{emergencia_id}/misiones", self.crear_mision, methods=["POST"],
                         status_code=status.HTTP_201_CREATED)
-        r.add_api_route(f"{_MISION}/asignacion", self.asignar, methods=["POST"])
-        r.add_api_route(f"{_MISION}/asignacion", self.reasignar, methods=["PUT"])
-        r.add_api_route(f"{_MISION}/cancelacion", self.cancelar, methods=["POST"])
-        r.add_api_route(f"{_MISION}/rechazo", self.rechazar, methods=["POST"])
-        r.add_api_route(f"{_MISION}/inicio", self.iniciar, methods=["POST"])
-        r.add_api_route(f"{_MISION}/novedades", self.registrar_novedad, methods=["POST"],
+        rutas.add_api_route(f"{_MISION}/asignacion", self.asignar, methods=["POST"])
+        rutas.add_api_route(f"{_MISION}/asignacion", self.reasignar, methods=["PUT"])
+        rutas.add_api_route(f"{_MISION}/cancelacion", self.cancelar, methods=["POST"])
+        rutas.add_api_route(f"{_MISION}/rechazo", self.rechazar, methods=["POST"])
+        rutas.add_api_route(f"{_MISION}/inicio", self.iniciar, methods=["POST"])
+        rutas.add_api_route(f"{_MISION}/novedades", self.registrar_novedad, methods=["POST"],
                         status_code=status.HTTP_201_CREATED)
-        r.add_api_route(f"{_MISION}/finalizacion", self.finalizar, methods=["POST"])
-        r.add_api_route("/{emergencia_id}/cierre", self.cerrar, methods=["POST"])
+        rutas.add_api_route(f"{_MISION}/finalizacion", self.finalizar, methods=["POST"])
+        rutas.add_api_route("/{emergencia_id}/cierre", self.cerrar, methods=["POST"])
 
         self.misiones = APIRouter(prefix="/misiones", tags=["emergencias y misiones"])
         self.misiones.add_api_route("/mias", self.misiones_del_jefe, methods=["GET"])
