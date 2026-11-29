@@ -23,11 +23,11 @@ class PersonaDTO(BaseModel):
     nombre: str = Field(examples=["Ana Pérez"])
     competencias: list[Competencia] = Field(examples=[["rescate"]])
 
-    def a_dominio(self) -> Persona:
+    def a_dominio(self):
         return Persona(self.id, self.nombre, self.competencias)
 
     @staticmethod
-    def desde_dominio(persona: Persona) -> "PersonaDTO":
+    def desde_dominio(persona: Persona):
         return PersonaDTO(id=persona.id, nombre=persona.nombre, competencias=list(persona.competencias))
 
 
@@ -37,11 +37,11 @@ class VehiculoDTO(BaseModel):
     condicion: CondicionOperativa = CondicionOperativa.OPERATIVO
     capacidad_evacuados: int | None = Field(default=None, description="Solo para transporte de personas")
 
-    def a_dominio(self) -> Vehiculo:
+    def a_dominio(self):
         return crear_vehiculo(self.categoria, self.id, self.condicion, self.capacidad_evacuados)
 
     @staticmethod
-    def desde_dominio(vehiculo: Vehiculo) -> "VehiculoDTO":
+    def desde_dominio(vehiculo: Vehiculo):
         return VehiculoDTO(id=vehiculo.id, categoria=vehiculo.categoria, condicion=vehiculo.condicion,
                            capacidad_evacuados=vehiculo.capacidad_evacuados)
 
@@ -51,11 +51,11 @@ class EquipoDTO(BaseModel):
     categoria: CategoriaEquipo = Field(examples=["equipo_de_rescate"])
     condicion: CondicionOperativa = CondicionOperativa.OPERATIVO
 
-    def a_dominio(self) -> Equipo:
+    def a_dominio(self):
         return Equipo(self.id, self.categoria, self.condicion)
 
     @staticmethod
-    def desde_dominio(equipo: Equipo) -> "EquipoDTO":
+    def desde_dominio(equipo: Equipo):
         return EquipoDTO(id=equipo.id, categoria=equipo.categoria, condicion=equipo.condicion)
 
 
@@ -65,7 +65,7 @@ class BaseDTO(BaseModel):
     ubicacion: UbicacionDTO
 
     @staticmethod
-    def desde_dominio(base: BaseOperativa) -> "BaseDTO":
+    def desde_dominio(base: BaseOperativa):
         return BaseDTO(id=base.id, nombre=base.nombre, ubicacion=UbicacionDTO.desde_dominio(base.ubicacion))
 
 
@@ -98,7 +98,7 @@ class UnidadDetalle(BaseModel):
     registros: list[RegistroDetalle]
 
     @staticmethod
-    def desde_dominio(unidad: Unidad) -> "UnidadDetalle":
+    def desde_dominio(unidad: Unidad):
         return UnidadDetalle(
             id=unidad.id,
             base_id=unidad.base_id,

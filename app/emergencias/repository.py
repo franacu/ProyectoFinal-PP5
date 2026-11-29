@@ -23,7 +23,7 @@ class RepositorioEmergenciasEnMemoria:
     """En memoria las misiones ya apuntan a las unidades de la flota en memoria: `flota` no se usa."""
 
     def __init__(self):
-        self._emergencias: dict = {}
+        self._emergencias = {}
 
     def guardar(self, emergencia: Emergencia):
         self._emergencias[emergencia.id] = emergencia

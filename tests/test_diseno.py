@@ -14,12 +14,12 @@ ARCHIVOS = sorted((RAIZ / "dominio").glob("*.py"))
 ARCHIVOS_DEL_BACKEND = ARCHIVOS + sorted((RAIZ / "app").rglob("*.py"))
 
 
-def sin_comentarios(archivo: Path) -> str:
+def sin_comentarios(archivo: Path):
     """Código sin docstrings ni comentarios (ahí se puede nombrar lo que se prohíbe)."""
     return re.sub(r'""".*?"""|#.*', "", archivo.read_text(), flags=re.S)
 
 
-def nombre_relativo(archivo: Path) -> str:
+def nombre_relativo(archivo: Path):
     return str(archivo.relative_to(RAIZ))
 
 

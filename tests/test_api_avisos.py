@@ -3,7 +3,7 @@
 from tests.conftest import AVISO_DE_INCENDIO, operador, reportante
 
 
-def registrar(cliente, usuario="ana", **cambios) -> dict:
+def registrar(cliente, usuario="ana", **cambios):
     respuesta = cliente.post("/avisos", json=AVISO_DE_INCENDIO | cambios, headers=reportante(usuario))
     assert respuesta.status_code == 201
     return respuesta.json()

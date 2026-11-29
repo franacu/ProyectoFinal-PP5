@@ -33,11 +33,11 @@ from dominio.vehiculos import TransportePersonas, VehiculoRescate
 T0 = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 
 
-def hora(minuto: int) -> datetime:
+def hora(minuto: int):
     return T0.replace(minute=minuto)
 
 
-def aviso_nuevo() -> Aviso:
+def aviso_nuevo():
     return Aviso("ana", Ubicacion("Av. San Martín 450", "Ushuaia"), TipoSituacion.INCENDIO, Gravedad.ALTA,
                  "Humo saliendo de una vivienda", hora(0))
 
@@ -154,7 +154,7 @@ def test_repositorio_mongo_de_emergencias(base):
 BASE = BaseOperativa("B-1", "Base Centro", Ubicacion("Maipú 100", "Ushuaia"))
 
 
-def unidad_de_rescate(uid="U-1", sufijo="") -> Unidad:
+def unidad_de_rescate(uid="U-1", sufijo=""):
     return Unidad(uid, "B-1", Persona(f"ana{sufijo}", "Ana", (Competencia.RESCATE,)),
                   VehiculoRescate(vehiculo_id=f"VR{sufijo}"),
                   (Persona(f"bruno{sufijo}", "Bruno", (Competencia.CONDUCCION,)),

@@ -340,6 +340,58 @@ CLASES = {
              ["Métodos", ["agregar_nota()", "descartar()", "aceptar() → Emergencia", "restaurar() (desde la base)"]],
              ["Tema", "Encapsulamiento: solo @property de lectura, colecciones como tuple."],
          ]},
+        {"id": "property", "titulo": "¿Por qué @property?",
+         "codigo": {"archivo": "dominio/aviso.py", "texto": "# ── Lectura (sin setters", "lineas": 48},
+         "ficha": [
+             ["Qué es", "@property es un decorador: convierte un método en algo que se lee como un atributo. "
+                        "Se escribe aviso.estado, sin paréntesis, pero por dentro se ejecuta el método estado(). "
+                        "La cátedra lo define así: «una propiedad se lee como atributo, pero ejecuta código de la "
+                        "clase» (clase 3, diap. 9)."],
+             ["El problema que resuelve", "Los datos del aviso se guardan en atributos privados, con guion bajo "
+                                          "(_estado, _notas). El guion bajo dice «esto es interno, no lo toques». "
+                                          "Pero desde afuera hace falta CONSULTAR esos datos: la API tiene que "
+                                          "mostrar el estado, el router arma el JSON con las notas. La propiedad "
+                                          "es la puerta de lectura: deja mirar, no deja cambiar."],
+             ["Por qué no hay setters", "Ninguna propiedad del proyecto tiene @x.setter. Entonces "
+                                        "aviso.estado = \"aceptado\" da AttributeError. La única forma de cambiar un "
+                                        "aviso es llamar a sus métodos (agregar_nota, descartar, aceptar), que "
+                                        "verifican las reglas antes de tocar nada. Es el ejemplo de la Cuenta de la "
+                                        "cátedra: el saldo se consulta, no se asigna (clase 3, diap. 7)."],
+             ["Tres usos en este proyecto", [
+                 "Lectura simple: id, reportante_id, descripcion → devuelven el atributo tal cual.",
+                 "Ocultar lo interno: estado devuelve el NOMBRE (EstadoAviso.PENDIENTE), no el objeto _Pendiente. "
+                 "Lo que hay adentro puede cambiar sin que cambie lo que se promete (clase 3, diap. 6 y 8).",
+                 "Proteger colecciones: notas y registros devuelven tuple(...), una copia que no se puede modificar "
+                 "(clase 3, diap. 13).",
+             ]],
+             ["¿Propiedad o método?", [
+                 "Propiedad: consulta barata, sin parámetros y sin cambiar nada → aviso.estado, vehiculo.operativo.",
+                 "Método: si recibe parámetros, cambia el objeto o cuesta caro → aviso.aceptar(...), "
+                 "unidad.tiene_persona(id).",
+                 "Es la tabla de la cátedra (clase 3, diap. 9).",
+             ]],
+             ["Cómo se prueba", "test_r2_notas_no_se_pueden_modificar_desde_afuera intenta "
+                                "aviso.notas.append(...) y espera AttributeError. Es el mismo test que muestra la "
+                                "cátedra con la comisión y sus inscriptos (clase 3, diap. 14)."],
+         ]},
+        {"id": "calculadas", "titulo": "Propiedades calculadas",
+         "codigo": {"archivo": "dominio/vehiculos.py", "texto": "def capacidad_evacuados(self):", "lineas": 9},
+         "ficha": [
+             ["Qué son", "Propiedades que no devuelven un atributo guardado, sino un valor que se CALCULA en el "
+                         "momento a partir de otros. Para quien las usa son iguales a cualquier propiedad."],
+             ["Por qué no guardarlas", "Si operativo fuera un atributo True/False, habría que acordarse de "
+                                       "actualizarlo cada vez que cambia la condición. Como se calcula, nunca queda "
+                                       "desactualizado: «el dato derivado no se guarda» (clase 3, diap. 10)."],
+             ["Dónde hay en el proyecto", [
+                 "Vehiculo.operativo y Equipo.operativo: ¿la condición es OPERATIVO?",
+                 "Resultado.satisfactorio: ¿el resultado es SATISFACTORIO?",
+                 "Emergencia.clave_de_prioridad: (gravedad, fecha) para ordenar.",
+                 "Vehiculo.capacidad_evacuados: None en la base; TransportePersonas la redefine.",
+             ]],
+             ["Propiedades y herencia", "Una propiedad se puede redefinir en una subclase, igual que un método: "
+                                        "es el default en la base que pide la cátedra en lugar de usar getattr "
+                                        "(clase 3, diap. 40)."],
+         ]},
         {"id": "nota", "titulo": "Nota y Descarte",
          "codigo": {"archivo": "dominio/aviso.py", "clases": ["Nota", "Descarte"]},
          "ficha": [
@@ -621,6 +673,21 @@ LINEAS = {
         ("self._descarte = None", "Se crea el atributo _descarte en None: un aviso tiene a lo sumo un descarte (0..1): o hay uno, o nada. Se completa recién cuando se llama a descartar()."),
         ("self._registros = [primer_registro]", "Se crea el historial con su primer registro, «aviso registrado» (§9)."),
         ("def notas(self):", "Se declara la propiedad notas, que devuelve una tupla. Una tupla no tiene append: desde afuera nadie puede agregar una nota salteándose las reglas."),
+    ],
+    "clases-property": [
+        ("@property", "Se pone el decorador @property arriba del método: desde ahora id se lee como un atributo, aviso.id, sin paréntesis."),
+        ("return self._id", "Lectura simple: devuelve el atributo privado tal cual. Como no hay setter, aviso.id = \"otro\" da AttributeError."),
+        ("return self._estado.nombre", "No devuelve el objeto estado (_Pendiente), sino su nombre (EstadoAviso.PENDIENTE). Afuera nadie puede llamar a los métodos del estado ni reemplazarlo."),
+        ("return tuple(self._notas)", "Devuelve una tupla nueva con las notas: si alguien intenta aviso.notas.append(...), da AttributeError. Para agregar hay que llamar a agregar_nota()."),
+        ("return self._descarte", "Devuelve el Descarte o None. No hace falta copiarlo: Descarte es un objeto valor y no se puede modificar."),
+        ("return tuple(self._registros)", "Lo mismo para el historial: se puede leer, no alterar (§9, PV17)."),
+    ],
+    "clases-calculadas": [
+        ("def capacidad_evacuados(self):", "Propiedad en la base Vehiculo: devuelve None. Es el valor por defecto para los vehículos que no transportan evacuados."),
+        ("return None", "Así nadie tiene que preguntar «¿este vehículo tiene capacidad?» con getattr: todos responden, y la mayoría dice None."),
+        ("def operativo(self):", "Propiedad calculada: no hay ningún atributo _operativo guardado."),
+        ("return self._condicion is CondicionOperativa.OPERATIVO", "Se calcula cada vez que se lee, comparando la condición actual: nunca queda desactualizada."),
+        ("return self._capacidad_evacuados", "TransportePersonas redefine la propiedad y devuelve su capacidad real: una propiedad se hereda y se redefine como un método."),
     ],
     "clases-nota": [
         ("raise NotaInvalida(\"La nota no puede estar vacía\")", "El constructor valida el texto: si viene vacío, lanza NotaInvalida y la nota nunca se crea."),

@@ -61,7 +61,7 @@ class MisionDetalle(BaseModel):
     resultado: ResultadoDetalle | None
 
     @staticmethod
-    def desde_dominio(mision: VistaMision) -> "MisionDetalle":
+    def desde_dominio(mision: VistaMision):
         return MisionDetalle(
             id=mision.id,
             tipo=mision.tipo,
@@ -82,7 +82,7 @@ class MisionDelJefe(MisionDetalle):
     tipo_situacion: TipoSituacion
 
     @staticmethod
-    def desde(emergencia: Emergencia, mision: VistaMision) -> "MisionDelJefe":
+    def desde(emergencia: Emergencia, mision: VistaMision):
         return MisionDelJefe(
             id=mision.id,
             tipo=mision.tipo,
@@ -98,7 +98,7 @@ class MisionDelJefe(MisionDetalle):
         )
 
 
-def _novedades_detalle(mision: VistaMision) -> list[NovedadDetalle]:
+def _novedades_detalle(mision: VistaMision):
     """Privada."""
     novedades = []
     for novedad in mision.novedades:
@@ -107,7 +107,7 @@ def _novedades_detalle(mision: VistaMision) -> list[NovedadDetalle]:
     return novedades
 
 
-def _resultado_detalle(mision: VistaMision) -> ResultadoDetalle | None:
+def _resultado_detalle(mision: VistaMision):
     """Privada."""
     if mision.resultado is None:
         return None
@@ -128,7 +128,7 @@ class EmergenciaDetalle(BaseModel):
     registros: list[RegistroDetalle]
 
     @staticmethod
-    def desde_dominio(emergencia: Emergencia) -> "EmergenciaDetalle":
+    def desde_dominio(emergencia: Emergencia):
         return EmergenciaDetalle(
             id=emergencia.id,
             aviso_id=emergencia.aviso_id,
@@ -153,6 +153,6 @@ class EmergenciaResumen(BaseModel):
     estado: EstadoEmergencia
 
     @staticmethod
-    def desde_dominio(emergencia: Emergencia) -> "EmergenciaResumen":
+    def desde_dominio(emergencia: Emergencia):
         return EmergenciaResumen(id=emergencia.id, tipo=emergencia.tipo, gravedad=GravedadDTO.desde_dominio(emergencia.gravedad),
                    ubicacion=UbicacionDTO.desde_dominio(emergencia.ubicacion), estado=emergencia.estado)

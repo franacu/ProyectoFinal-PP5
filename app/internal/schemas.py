@@ -21,11 +21,11 @@ class GravedadDTO(str, Enum):
     MEDIA = "media"
     ALTA = "alta"
 
-    def a_dominio(self) -> Gravedad:
+    def a_dominio(self):
         return Gravedad[self.name]
 
     @staticmethod
-    def desde_dominio(gravedad: Gravedad) -> "GravedadDTO":
+    def desde_dominio(gravedad: Gravedad):
         return GravedadDTO[gravedad.name]
 
 
@@ -33,11 +33,11 @@ class UbicacionDTO(BaseModel):
     direccion: str = Field(examples=["Av. San Martín 450"])
     localidad: str = Field(examples=["Ushuaia"])
 
-    def a_dominio(self) -> Ubicacion:
+    def a_dominio(self):
         return Ubicacion(self.direccion, self.localidad)
 
     @staticmethod
-    def desde_dominio(ubicacion: Ubicacion) -> "UbicacionDTO":
+    def desde_dominio(ubicacion: Ubicacion):
         return UbicacionDTO(direccion=ubicacion.direccion, localidad=ubicacion.localidad)
 
 
@@ -49,7 +49,7 @@ class RegistroDetalle(BaseModel):
     detalle: dict[str, str]
 
     @staticmethod
-    def desde_dominio(registro: Registro) -> "RegistroDetalle":
+    def desde_dominio(registro: Registro):
         return RegistroDetalle(
             actor_id=registro.actor_id,
             fecha_hora=registro.fecha_hora,

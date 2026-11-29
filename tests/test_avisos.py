@@ -23,7 +23,7 @@ T1 = datetime(2026, 11, 20, 10, 15)
 T2 = datetime(2026, 11, 20, 10, 30)
 
 
-def nuevo_aviso() -> Aviso:
+def nuevo_aviso():
     return Aviso(
         reportante_id="rep-1",
         ubicacion=Ubicacion("Ruta 3 km 12", "Río Grande"),
@@ -34,7 +34,7 @@ def nuevo_aviso() -> Aviso:
     )
 
 
-def datos_originales(aviso: Aviso) -> tuple:
+def datos_originales(aviso: Aviso):
     return (aviso.ubicacion, aviso.tipo, aviso.gravedad_estimada, aviso.descripcion,
             aviso.reportante_id, aviso.registrado_en)
 
@@ -161,7 +161,7 @@ def test_r5_r6_segundo_descarte_se_rechaza_y_conserva_justificacion_original():
     assert aviso.estado is EstadoAviso.DESCARTADO
 
 
-def aviso_aceptado() -> Aviso:
+def aviso_aceptado():
     # No existe aceptar() todavía: se reconstruye un aviso en ese estado.
     return Aviso.restaurar(
         aviso_id="av-9", reportante_id="rep-1",

@@ -13,7 +13,7 @@ from app.config import configuracion
 
 class VerificadorKeycloak:
     def __init__(self):
-        self._jwks: PyJWKClient | None = None
+        self._jwks = None
 
     def verificar(self, token: str):
         clave = self._cliente_jwks().get_signing_key_from_jwt(token)

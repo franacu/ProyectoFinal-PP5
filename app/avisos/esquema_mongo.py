@@ -38,7 +38,7 @@ from dominio.catalogos import Gravedad, TipoSituacion
 VERSION_ESQUEMA = 1
 
 # Privado: migraciones de una versión a la siguiente (todavía no hubo cambios de forma).
-_MIGRACIONES: dict = {}
+_MIGRACIONES = {}
 
 
 def _nota_a_documento(nota: Nota):

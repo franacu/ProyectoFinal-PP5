@@ -9,7 +9,6 @@ from dominio.catalogos import (
     Gravedad,
     TipoSituacion,
 )
-from dominio.emergencia import Emergencia
 from dominio.equipamiento import Equipo
 from dominio.flota import BaseOperativa, Flota
 from dominio.personal import Persona
@@ -23,38 +22,38 @@ RESCATE = Competencia.RESCATE
 PRIMEROS_AUXILIOS = Competencia.PRIMEROS_AUXILIOS
 
 
-def t(minutos: int = 0) -> datetime:
+def t(minutos: int = 0):
     """Instante de prueba: minutos después de las 10:00 del 20/11/2026."""
     return datetime(2026, 11, 20, 10, 0) + timedelta(minutes=minutos)
 
 
-def persona(persona_id: str, *competencias: Competencia) -> Persona:
+def persona(persona_id: str, *competencias: Competencia):
     return Persona(persona_id, persona_id.capitalize(), tuple(competencias))
 
 
 # ── Unidades aptas para cada tipo de misión ───────────────────
 
-def unidad_de_evacuacion(uid: str = "ue", capacidad: int = 10, base: str = "base-1") -> Unidad:
+def unidad_de_evacuacion(uid: str = "ue", capacidad: int = 10, base: str = "base-1"):
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
                   vehiculo=TransportePersonas(vehiculo_id=f"{uid}-veh", capacidad_evacuados=capacidad),
                   personal=(persona(f"{uid}-evac", EVACUACION),))
 
 
-def unidad_de_rescate(uid: str = "ur", base: str = "base-1") -> Unidad:
+def unidad_de_rescate(uid: str = "ur", base: str = "base-1"):
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
                   vehiculo=VehiculoRescate(vehiculo_id=f"{uid}-veh"),
                   personal=(persona(f"{uid}-r1", RESCATE), persona(f"{uid}-r2", RESCATE)),
                   equipamiento=(Equipo(f"{uid}-equipo", CategoriaEquipo.EQUIPO_DE_RESCATE),))
 
 
-def unidad_sanitaria(uid: str = "us", base: str = "base-1") -> Unidad:
+def unidad_sanitaria(uid: str = "us", base: str = "base-1"):
     return Unidad(uid, base, jefe=persona(f"{uid}-jefe", CONDUCCION),
                   vehiculo=Ambulancia(vehiculo_id=f"{uid}-veh"),
                   personal=(persona(f"{uid}-pa", PRIMEROS_AUXILIOS),),
                   equipamiento=(Equipo(f"{uid}-equipo", CategoriaEquipo.EQUIPO_SANITARIO),))
 
 
-def flota_con(*unidades: Unidad, base: str = "base-1") -> Flota:
+def flota_con(*unidades: Unidad, base: str = "base-1"):
     flota = Flota()
     flota.registrar_base(BaseOperativa(base, "Base Norte", Ubicacion("Av. 1", "Río Grande")))
     for unidad in unidades:
@@ -65,12 +64,12 @@ def flota_con(*unidades: Unidad, base: str = "base-1") -> Flota:
 # ── Avisos y emergencias ──────────────────────────────────────
 
 def aviso(reportante: str = "rep-1", tipo: TipoSituacion = TipoSituacion.INUNDACION,
-          gravedad: Gravedad = Gravedad.MEDIA, registrado: datetime | None = None) -> Aviso:
+          gravedad: Gravedad = Gravedad.MEDIA, registrado: datetime | None = None):
     return Aviso(reportante, Ubicacion("Ruta 3 km 12", "Río Grande"), tipo, gravedad,
                  "Agua ingresando a viviendas", registrado or t(0))
 
 
 def emergencia(tipo: TipoSituacion = TipoSituacion.INUNDACION, gravedad: Gravedad = Gravedad.MEDIA,
-               aceptada: datetime | None = None, reportante: str = "rep-1") -> Emergencia:
+               aceptada: datetime | None = None, reportante: str = "rep-1"):
     """Una emergencia abierta, originada de verdad aceptando un aviso."""
     return aviso(reportante, tipo, gravedad).aceptar("op-1", tipo, gravedad, aceptada or t(5))

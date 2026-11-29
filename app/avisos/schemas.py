@@ -42,7 +42,7 @@ class NotaDetalle(BaseModel):
     fecha_hora: datetime
 
     @staticmethod
-    def desde_dominio(nota: Nota) -> "NotaDetalle":
+    def desde_dominio(nota: Nota):
         return NotaDetalle(autor_id=nota.autor_id, texto=nota.texto, fecha_hora=nota.fecha_hora)
 
 
@@ -52,7 +52,7 @@ class DescarteDetalle(BaseModel):
     fecha_hora: datetime
 
     @staticmethod
-    def desde_dominio(descarte: Descarte) -> "DescarteDetalle":
+    def desde_dominio(descarte: Descarte):
         return DescarteDetalle(operador_id=descarte.operador_id, justificacion=descarte.justificacion,
                    fecha_hora=descarte.fecha_hora)
 
@@ -71,7 +71,7 @@ class AvisoDetalle(BaseModel):
     registros: list[RegistroDetalle]
 
     @staticmethod
-    def desde_dominio(aviso: Aviso) -> "AvisoDetalle":
+    def desde_dominio(aviso: Aviso):
         return AvisoDetalle(
             id=aviso.id,
             reportante_id=aviso.reportante_id,
@@ -87,7 +87,7 @@ class AvisoDetalle(BaseModel):
         )
 
 
-def _descarte_detalle(aviso: Aviso) -> DescarteDetalle | None:
+def _descarte_detalle(aviso: Aviso):
     """Privada: None si el aviso no fue descartado."""
     if aviso.descarte is None:
         return None

@@ -8,7 +8,7 @@ from app.config import configuracion
 
 class ConexionMongo:
     def __init__(self):
-        self._client: MongoClient | None = None
+        self._client = None
 
     def conectar(self):
         # tz_aware: las fechas vuelven de Mongo con zona horaria (UTC), igual que se guardaron.

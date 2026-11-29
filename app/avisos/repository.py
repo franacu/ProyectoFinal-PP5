@@ -15,7 +15,7 @@ class RepositorioAvisos(Protocol):
 
 class RepositorioAvisosEnMemoria:
     def __init__(self):
-        self._avisos: dict = {}
+        self._avisos = {}
 
     def guardar(self, aviso: Aviso):
         self._avisos[aviso.id] = aviso

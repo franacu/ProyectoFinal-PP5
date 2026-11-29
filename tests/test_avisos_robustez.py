@@ -17,7 +17,7 @@ T0 = datetime(2026, 11, 20, 10, 0)
 T1 = datetime(2026, 11, 20, 10, 15)
 
 
-def nuevo_aviso() -> Aviso:
+def nuevo_aviso():
     return Aviso("rep-1", Ubicacion("Ruta 3 km 12", "Río Grande"), TipoSituacion.INUNDACION,
                  Gravedad.MEDIA, "Agua ingresando a viviendas", T0)
 

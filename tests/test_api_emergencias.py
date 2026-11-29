@@ -10,7 +10,7 @@ from dominio import errores
 from tests.conftest import AVISO_DE_INCENDIO, operador, reportante
 
 
-def emergencia_con(cliente, gravedad: str) -> str:
+def emergencia_con(cliente, gravedad: str):
     aviso = cliente.post("/avisos", json=AVISO_DE_INCENDIO, headers=reportante("ana")).json()
     respuesta = cliente.post(f"/avisos/{aviso['id']}/aceptacion", json={"tipo": "incendio", "gravedad": gravedad},
                              headers=operador("op"))

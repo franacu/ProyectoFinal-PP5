@@ -32,8 +32,8 @@ from dominio.vehiculos import Vehiculo
 
 VERSION_BASE = 1
 VERSION_UNIDAD = 1
-_MIGRACIONES_BASE: dict = {}    # privado
-_MIGRACIONES_UNIDAD: dict = {}  # privado
+_MIGRACIONES_BASE = {}    # privado
+_MIGRACIONES_UNIDAD = {}  # privado
 
 
 # ── Piezas ────────────────────────────────────────────────────

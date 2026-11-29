@@ -25,15 +25,15 @@ from app.recursos.mongo_repository import RepositorioFlotaMongo
 class RelojDePrueba:
     """Avanza un minuto en cada consulta: los registros quedan ordenados y son predecibles."""
 
-    def __init__(self) -> None:
+    def __init__(self):
         self._ahora = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 
-    def __call__(self) -> datetime:
+    def __call__(self):
         self._ahora += timedelta(minutes=1)
         return self._ahora
 
 
-def repositorios_mongo(base) -> Repositorios:
+def repositorios_mongo(base):
     return Repositorios(RepositorioAvisosMongo(base), RepositorioEmergenciasMongo(base), RepositorioFlotaMongo(base))
 
 
@@ -47,7 +47,7 @@ def cliente(request):
         yield cliente
 
 
-def _usuario_de_prueba(request: Request) -> Usuario:
+def _usuario_de_prueba(request: Request):
     """Reemplaza al token de Keycloak en las pruebas: el usuario y su perfil viajan en encabezados.
 
     Solo existe en las pruebas. La verificación real del token se prueba en test_autorizacion.py.
@@ -57,28 +57,28 @@ def _usuario_de_prueba(request: Request) -> Usuario:
     return Usuario(request.headers["X-Usuario"], Perfil(request.headers["X-Perfil"]))
 
 
-def como(usuario: str, perfil: Perfil) -> dict[str, str]:
+def como(usuario: str, perfil: Perfil):
     """Encabezados de identidad de prueba (en la aplicación real, el usuario sale del token)."""
     return {"X-Usuario": usuario, "X-Perfil": perfil.value}
 
 
-def reportante(usuario: str = "hospital") -> dict[str, str]:
+def reportante(usuario: str = "hospital"):
     return como(usuario, Perfil.REPORTANTE)
 
 
-def operador(usuario: str = "operador1") -> dict[str, str]:
+def operador(usuario: str = "operador1"):
     return como(usuario, Perfil.OPERADOR)
 
 
-def jefe(usuario: str) -> dict[str, str]:
+def jefe(usuario: str):
     return como(usuario, Perfil.JEFE_UNIDAD)
 
 
-def responsable(usuario: str = "recursos1") -> dict[str, str]:
+def responsable(usuario: str = "recursos1"):
     return como(usuario, Perfil.RESPONSABLE_RECURSOS)
 
 
-def supervisor(usuario: str = "supervisor1") -> dict[str, str]:
+def supervisor(usuario: str = "supervisor1"):
     return como(usuario, Perfil.SUPERVISOR)
 
 
