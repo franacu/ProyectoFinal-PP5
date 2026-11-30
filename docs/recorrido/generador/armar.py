@@ -13,6 +13,9 @@ import subprocess  # noqa: E402
 from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,  # noqa: E402
                        EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
 
+from consulta import CONSULTA_APP, CONSULTA_DOMINIO, LINEAS_CONSULTA  # noqa: E402
+
+LINEAS.update(LINEAS_CONSULTA)
 RAIZ = Path(__file__).resolve().parents[3]   # la raíz del repositorio
 SALIDA = Path(__file__).resolve().parent / "salida"
 
@@ -235,9 +238,18 @@ items_cierre[0]["archivos"] = conteo
 CIERRE = {"id": "cierre", "tipo": "fichas", "titulo": "Cierre: los 19 PV", "minutos": 1, "estacion": "dominio",
           "idea": "Cada punto de verificación del enunciado tiene pruebas que lo demuestran.", "items": items_cierre}
 
+
+
+def en_orden(etapa):
+    """En las fichas de consulta, los puntos se recorren de arriba hacia abajo del código."""
+    for item in etapa["items"]:
+        item["lineas"].sort()
+    return etapa
+
+
 for etapa in ETAPAS:
     etapa["tipo"] = "reproductor"
-todas = [preparar(agregar_metodos(CLASES)), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE]
+todas = [preparar(agregar_metodos(CLASES)), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE, en_orden(preparar(CONSULTA_DOMINIO)), en_orden(preparar(CONSULTA_APP))]
 
 # imágenes que usan las fichas: se copian junto a la página
 destino_imagenes = RAIZ / "docs/recorrido/img"

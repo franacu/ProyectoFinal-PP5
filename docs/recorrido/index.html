@@ -188,7 +188,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 00:30</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 consulta</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -227,7 +227,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
   </footer>
 </div>
-<script src="datos.js?v=10684570"></script>
+<script src="datos.js?v=5a358b72"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -243,7 +243,8 @@ const ESTACIONES = [
 const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"router",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso → emergencia", mision:"Emergencia → misión",
-  asignacion:"Asignación", ejecucion:"Ejecución y cierre", arquitectura:"Arquitectura", cierre:"Los 19 PV"};
+  asignacion:"Asignación", ejecucion:"Ejecución y cierre", arquitectura:"Arquitectura", cierre:"Los 19 PV",
+  "consulta-dominio":"Consulta: dominio", "consulta-app":"Consulta: app"};
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const pedidoPorClave = {};
