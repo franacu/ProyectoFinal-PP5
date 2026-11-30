@@ -2,20 +2,22 @@
 
 # Cómo se relacionan los pedidos de cada etapa (se muestra arriba de la lista de pedidos).
 ENCADENAN = {
-    "aviso": "Son cuatro pedidos HTTP DISTINTOS, uno después del otro y sobre el MISMO aviso. No pasan a la vez: "
-             "cada uno es un POST independiente con su propio token. A1 crea el aviso (queda pendiente) → A2 el "
-             "mismo reportante le agrega una nota → A3 el operador lo acepta y nace la emergencia → A4 el operador "
-             "intenta aceptarlo otra vez y el estado lo rechaza (409).",
-    "mision": "Dos pedidos del operador sobre la emergencia que nació en A3. B1 crea una misión de rescate (201). "
-              "B2 intenta crear una evacuación sin decir cuántas personas: el dominio la rechaza (422) y no se guarda nada.",
-    "asignacion": "Cinco pedidos en orden. C0: el responsable de recursos pone U-rescate-2 en mantenimiento. "
-                  "Después el operador intenta asignar la misión de B1: C1 con esa unidad (rechazada: está en "
-                  "mantenimiento), C2 con una ambulancia (rechazada: no sirve para rescatar) y C3 con U-rescate-1 "
-                  "(aceptada: queda comprometida). C4: con la unidad comprometida, el responsable intenta retirar a "
-                  "Carla y se rechaza (409).",
-    "ejecucion": "Cinco pedidos sobre la misión ya asignada a U-rescate-1, cuya jefa es Ana. D1: Diego (jefe de OTRA "
-                 "unidad) intenta iniciarla → 403. D2: Ana la inicia. D3: Ana registra una novedad. D4: Ana la "
-                 "finaliza y la unidad queda libre. D5: el supervisor cierra la emergencia.",
+    "aviso": [["A1", "El hospital crea el aviso: queda pendiente."],
+              ["A2", "El mismo hospital le agrega una nota."],
+              ["A3", "El operador lo acepta y nace la emergencia."],
+              ["A4", "El operador intenta aceptarlo otra vez: el estado lo rechaza (409)."]],
+    "mision": [["B1", "El operador crea una misión de rescate en la emergencia de A3."],
+               ["B2", "Intenta una evacuación sin cantidad de personas: el dominio la rechaza (422)."]],
+    "asignacion": [["C0", "El responsable de recursos pone U-rescate-2 en mantenimiento."],
+                   ["C1", "Asignar la misión a U-rescate-2: rechazada, está en mantenimiento (409)."],
+                   ["C2", "Asignarla a la ambulancia: rechazada, no sirve para rescatar (409)."],
+                   ["C3", "Asignarla a U-rescate-1: aceptada, la unidad queda comprometida."],
+                   ["C4", "Retirar a Carla de U-rescate-1 comprometida: rechazado (409)."]],
+    "ejecucion": [["D1", "Diego, jefe de OTRA unidad, intenta iniciar la misión: 403."],
+                  ["D2", "Ana, jefa de U-rescate-1, la inicia."],
+                  ["D3", "Ana registra una novedad."],
+                  ["D4", "Ana la finaliza: la unidad queda libre."],
+                  ["D5", "El supervisor cierra la emergencia."]],
 }
 
 # Qué pide cada pedido, en palabras.
@@ -166,8 +168,8 @@ DESCRIPCION = {
 
 # Al pasar a otra capa: por qué se llega ahí.
 ENTRADA_A_CAPA = {
-    "app": "FastAPI resuelve las dependencias (Depends) que declaró el método del router: entrega el servicio.",
-    "seguridad": "Antes de ejecutar el método del router, FastAPI corre la seguridad: verifica el token y el perfil.",
+    "app": "Todavía no se ejecuta el router. FastAPI mira qué parámetros pide su método y los prepara primero: son condiciones previas; si una falla, el router no se ejecuta.",
+    "seguridad": "Sigue siendo una condición previa: antes de entrar al router se controla el permiso.",
     "router": "Pasó la seguridad. FastAPI llama al método del router que atiende esta ruta, con el JSON ya validado por Pydantic.",
     "dto": "Conversión entre el JSON (DTO de Pydantic) y los objetos del dominio.",
     "servicio": "El router le delega el caso de uso al servicio.",
@@ -175,4 +177,27 @@ ENTRADA_A_CAPA = {
     "repositorio": "El dominio aceptó: el servicio guarda con el repositorio, que habla con MongoDB.",
     "esquema": "El esquema traduce el objeto del dominio a documento de Mongo.",
     "errores": "El dominio lanzó una excepción. Nadie la atrapó en el camino, así que FastAPI busca su manejador y arma la respuesta de error.",
+}
+
+# Condiciones previas: lo que FastAPI resuelve ANTES de ejecutar el método del router.
+# {usuario} y {perfil} se completan con los datos del pedido.
+CONDICION = {
+    "usuario_actual": ["¿Quién hace el pedido?",
+        "Es como el login. {usuario} ya inició sesión en Keycloak y recibió un token. usuario_actual() lee ese "
+        "token del encabezado Authorization, le pregunta a Keycloak si es auténtico y no venció, y arma el objeto "
+        "Usuario(id='{usuario}', perfil={perfil}). Sin token o con token falso: 401 y no se sigue."],
+    "servicio_de_avisos": ["¿Con qué servicio se trabaja?",
+        "El método del router tiene un parámetro servicio de tipo ServicioAvisos. Ese objeto se creó UNA vez al "
+        "arrancar la aplicación, ya conectado a MongoDB y al reloj; servicio_de_avisos() lo busca y se lo pasa. "
+        "ServicioAvisos es la clase con los casos de uso de avisos: registrar, agregar nota, descartar y aceptar."],
+    "servicio_de_emergencias": ["¿Con qué servicio se trabaja?",
+        "El método del router tiene un parámetro servicio de tipo ServicioEmergencias, creado una vez al arrancar; "
+        "servicio_de_emergencias() se lo pasa. Es la clase con los casos de uso de emergencias y misiones: crear, "
+        "asignar, iniciar, registrar novedades, finalizar y cerrar."],
+    "servicio_de_recursos": ["¿Con qué servicio se trabaja?",
+        "El método del router tiene un parámetro servicio de tipo ServicioRecursos, creado una vez al arrancar; "
+        "servicio_de_recursos() se lo pasa. Es la clase con los casos de uso de bases y unidades."],
+    "requiere.<locals>.verificar": ["¿Tiene permiso para esta ruta?",
+        "Cada ruta declara qué perfiles la pueden usar con requiere(...). Acá se compara el perfil del Usuario "
+        "({perfil}) con los permitidos. Si no está, 403 y el método del router nunca se ejecuta."],
 }

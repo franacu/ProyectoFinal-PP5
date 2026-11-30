@@ -107,8 +107,13 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .paso .explica{margin:6px 0 0;font-size:14px;line-height:1.4}
 .paso .capa-nueva{margin:0 0 6px;padding:6px 8px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:13.5px;line-height:1.35}
 .paso dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:13.5px;line-height:1.35}
+.encadenan li.aqui{font-weight:600;color:var(--aqui)}
+.condiciones{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
+.condiciones li{display:grid;grid-template-columns:26px 1fr;gap:2px 8px}
+.condiciones .n{grid-row:1/4;width:24px;height:24px;border-radius:50%;background:var(--aqui);color:#fff;display:grid;place-items:center;font:700 13px var(--mono)}
+.condiciones b{font-size:15px}.condiciones code{font-size:12.5px}.condiciones span{font-size:13.5px;line-height:1.4}
 .paso dt{font-weight:600}.paso dd{margin:0}
-.encadenan{margin:0 0 12px;padding:8px 10px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:14px;line-height:1.4}
+.encadenan{list-style:none;display:grid;gap:3px;margin:0 0 12px;padding:8px 10px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:14px;line-height:1.4}
 .paso code{font:13px var(--mono);overflow-wrap:anywhere}
 .paso.mal{background:color-mix(in srgb,var(--errores) 14%,var(--bg));border-left:4px solid var(--errores)}
 .vars{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:2px 10px;font:12.5px var(--mono)}
@@ -207,7 +212,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:30</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:50</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -215,7 +220,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <section class="col guion">
       <h2 id="etapa-titulo"></h2>
       <p class="idea" id="etapa-idea"></p>
-      <p class="encadenan" id="encadenan" hidden></p>
+      <ol class="encadenan" id="encadenan" hidden></ol>
       <ul class="pedidos" id="pedidos"></ul>
       <ul class="items" id="items"></ul>
       <div class="decis" id="bloque-decis"><h3>Qué decís</h3><ul id="decis"></ul></div>
@@ -246,7 +251,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <div><div class="contador" id="contador"></div></div>
   </footer>
 </div>
-<script src="datos.js?v=4a803f0c"></script>
+<script src="datos.js?v=5d02572d"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -261,7 +266,7 @@ const ESTACIONES = [
 ];
 const NOMBRE_CAPA = {cliente:"Cliente HTTP", seguridad:"Seguridad", router:"Router", dto:"DTO", app:"Dependencias",
   servicio:"Servicio", dominio:"Dominio", repositorio:"Repositorio", esquema:"Esquema", mongo:"MongoDB", errores:"Manejador de errores"};
-const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"router",
+const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"seguridad",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
   asignacion:"Asignación", ejecucion:"Ejecución", arquitectura:"Arquitectura", cierre:"19 PV",
@@ -371,6 +376,14 @@ function nombreLlamada(funcion) {
 }
 function explicacion(funcion) { const t = R.descripcion[funcion]; return t ? `<p class="explica">${esc(t)}</p>` : ""; }
 
+const PERFIL_DE = {hospital:"reportante", operador1:"operador", recursos1:"responsable_recursos", ana:"jefe_unidad",
+  diego:"jefe_unidad", supervisor1:"supervisor"};
+function htmlCondicion(funcion, numero, p, valor) {
+  const [pregunta, texto] = R.condicion[funcion];
+  const lleno = texto.replaceAll("{usuario}", p.usuario).replaceAll("{perfil}", PERFIL_DE[p.usuario] || "");
+  return `<li><span class="n">${numero}</span><b>${esc(pregunta)}</b><code>${esc(funcion.replace(".<locals>.", " → "))}()${valor ? " → " + esc(valor) : ""}</code><span>${esc(lleno)}</span></li>`;
+}
+
 function describir(paso, p) {
   switch (paso.tipo) {
     case "pedido": return {que:`Llega el pedido HTTP`, html:`<p class="explica">${esc(p.intencion)}</p><dl>
@@ -384,6 +397,7 @@ function describir(paso, p) {
       ? "Un manejador de errores (errores_http.py) convirtió la excepción del dominio en este JSON. No se guardó nada."
       : "El router convirtió el resultado del dominio en JSON con su DTO, y FastAPI lo devuelve al cliente."} ${esc(CODIGO_HTTP[p.codigo] || "")}</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
     case "entra": {
+      if (R.condicion[paso.funcion]) return {que:"Condición previa: el permiso", html:`<ol class="condiciones">${htmlCondicion(paso.funcion, 3, p)}</ol>`};
       const argumentos = Object.entries(paso.valores).filter(([k]) => k !== "self");
       return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, html:explicacion(paso.funcion) + (argumentos.length ? "<br>Recibe " + argumentos.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(", ") : "")};
     }
@@ -392,7 +406,11 @@ function describir(paso, p) {
     case "excepcion": return {que:`Lanza ${paso.error}`, mal:true, html:`${esc(paso.mensaje)}<br><small>en ${esc(paso.funcion)}: sube a quien la llamó</small>`};
     case "resumen": return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, mal:!!paso.error, html:explicacion(paso.funcion) + `<br>Devuelve <code>${esc(paso.error ? "lanza " + paso.error.error : paso.valor)}</code>` +
       (paso.base.length ? `<br>en la base: ${paso.base.map(b => `<code>${esc(b.operacion)} ${esc(b.coleccion)}</code>`).join(" ")}` : "")};
-    case "grupo": return {que:"Se llaman funciones auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)}</code> → <code>${esc(l.valor)}</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
+    case "grupo":
+      if (paso.llamadas.every(l => R.condicion[l.funcion])) return {que:"Condiciones previas, antes de entrar al router",
+        html:`<p class="explica">El método del router todavía no se ejecuta. Primero FastAPI prepara lo que ese método pide en sus parámetros:</p><ol class="condiciones">${
+          paso.llamadas.map((l, k) => htmlCondicion(l.funcion, k + 1, p, l.valor)).join("")}</ol>`};
+      return {que:"Se llaman funciones auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)}</code> → <code>${esc(l.valor)}</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
     case "base": return {que:`MongoDB: ${paso.operacion}`, html:`<p class="explica">El repositorio ejecuta esta operación sobre la base. Es el único punto donde el pedido toca MongoDB.</p>`};
   }
   return {que:paso.tipo, html:""};
@@ -417,7 +435,8 @@ function renderReproductor() {
   // pedidos
   $("etapa-titulo").textContent = e.titulo;
   $("etapa-idea").textContent = e.idea;
-  $("encadenan").hidden = !e.encadenan; $("encadenan").textContent = e.encadenan || "";
+  $("encadenan").hidden = !e.encadenan;
+  $("encadenan").innerHTML = (e.encadenan || []).map(([k, t]) => `<li class="${k === clave ? "aqui" : ""}"><b>${esc(k)}</b> ${esc(t)}</li>`).join("");
   $("pedidos").innerHTML = e.pedidos.map(k => { const q = pedidoPorClave[k];
     return `<li><button data-pedido="${esc(k)}" aria-current="${k === clave}"><span class="clave">${esc(k)}</span><span class="tit">${esc(q.titulo)}</span>
       <span class="cod ${q.codigo >= 400 ? "c4" : ""}">${q.codigo}</span><span class="ruta-http">${esc(q.metodo)} ${esc(q.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</span></button></li>`; }).join("");
