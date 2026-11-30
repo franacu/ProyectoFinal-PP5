@@ -36,9 +36,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--marca-bord
 /* encabezado y etapas */
 header{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line)}
 header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none}
-.etapas{display:flex;gap:4px;overflow-x:auto}
-.etapas button{flex:none;border:0;background:none;padding:8px 9px;border-radius:6px;white-space:nowrap;
-  font:600 17px/1 var(--titulo);color:var(--soft)}
+.etapas{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0}
+.etapas button{flex:none;border:0;background:none;padding:7px 7px;border-radius:6px;white-space:nowrap;
+  font:600 15px/1 var(--titulo);color:var(--soft)}
+@media (max-width:1500px){header h1 small,.etapas small{display:none}header{gap:12px}}
+.etapas .separador{flex:none;width:1px;background:var(--line);margin:4px 6px}
 .etapas button[aria-current=true]{background:var(--ink);color:var(--bg)}
 .etapas small{font:500 13px var(--texto);opacity:.75;margin-left:6px}
 
@@ -134,6 +136,19 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .items button{width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:7px 10px;font-weight:500;line-height:1.25}
 .items button[aria-current=true]{border-color:var(--ink);background:var(--panel);box-shadow:inset 4px 0 0 var(--ink)}
 .items button:hover{background:var(--panel)}
+.items .num{display:inline-block;min-width:30px;font:600 12px var(--mono);color:var(--soft)}
+.items .sub button{padding:5px 10px 5px 26px;font-weight:400;font-size:15px}
+.items .sub .num{min-width:34px}
+.items .grupo button{font-weight:600}
+.items .grupo.abierto>button,.items .padre>button{color:var(--ink);background:var(--panel)}
+.miga{font:13px var(--mono);color:var(--soft);margin:0 0 4px}
+.camino{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.camino li{position:relative;padding:0 0 10px 22px}
+.camino li::before{content:"";position:absolute;left:6px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.camino li:not(:last-child)::after{content:"";position:absolute;left:10px;top:18px;bottom:0;width:1px;background:var(--line)}
+.camino li:last-child::before{background:var(--ink);box-shadow:0 0 0 3px var(--marca)}
+.camino code{display:block;font:600 13px var(--mono);overflow-wrap:anywhere}
+.camino span{display:block;font-size:14px;line-height:1.35;color:var(--ink)}
 .ficha section{margin-bottom:14px}
 .ficha h3{font:600 13px var(--texto);color:var(--soft);margin:0 0 4px}
 .ficha p{margin:0;overflow-wrap:anywhere}.ficha ul{margin:0;padding-left:18px}.ficha li{margin-bottom:3px;overflow-wrap:anywhere}
@@ -188,7 +203,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 consulta</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 22:30</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -227,7 +242,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
   </footer>
 </div>
-<script src="datos.js?v=5a358b72"></script>
+<script src="datos.js?v=3b81160c"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -242,8 +257,8 @@ const ESTACIONES = [
 ];
 const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"router",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
-const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso → emergencia", mision:"Emergencia → misión",
-  asignacion:"Asignación", ejecucion:"Ejecución y cierre", arquitectura:"Arquitectura", cierre:"Los 19 PV",
+const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
+  asignacion:"Asignación", ejecucion:"Ejecución", arquitectura:"Arquitectura", cierre:"19 PV",
   "consulta-dominio":"Consulta: dominio", "consulta-app":"Consulta: app"};
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -357,7 +372,7 @@ function describir(paso, p) {
 }
 
 function render() {
-  $("etapas").innerHTML = R.etapas.map((x, i) => `<button data-etapa="${i}" aria-current="${i === etapa}" title="${esc(x.titulo)}">${i + 1}. ${esc(CORTO[x.id] || x.titulo)}<small>${x.minutos}′</small></button>`).join("");
+  $("etapas").innerHTML = R.etapas.map((x, i) => `${x.minutos === 0 && R.etapas[i - 1].minutos > 0 ? '<span class="separador"></span>' : ""}<button data-etapa="${i}" aria-current="${i === etapa}" title="${esc(x.titulo)}">${x.minutos > 0 ? (i + 1) + ". " : ""}${esc(CORTO[x.id] || x.titulo)}${x.minutos > 0 ? `<small>${x.minutos}′</small>` : ""}</button>`).join("");
   const reproductor = esReproductor();
   $("pedidos").hidden = !reproductor; $("bloque-decis").hidden = !reproductor; $("items").hidden = reproductor;
   $("ficha").hidden = reproductor;
@@ -511,14 +526,51 @@ function dibujarDiagrama(marcadas) {
 }
 
 function htmlFicha(secciones) {
-  return secciones.map(([titulo, contenido]) => `<section><h3>${esc(titulo)}</h3>${Array.isArray(contenido) ? `<ul>${contenido.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${esc(contenido)}</p>`}</section>`).join("");
+  return secciones.map(([titulo, contenido]) => {
+    let cuerpo;
+    if (Array.isArray(contenido) && Array.isArray(contenido[0]))   // camino: [paso, qué hace]
+      cuerpo = `<ol class="camino">${contenido.map(([paso, que]) => `<li><code>${esc(paso)}</code><span>${esc(que)}</span></li>`).join("")}</ol>`;
+    else if (Array.isArray(contenido)) cuerpo = `<ul>${contenido.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    else cuerpo = `<p>${esc(contenido)}</p>`;
+    return `<section><h3>${esc(titulo)}</h3>${cuerpo}</section>`;
+  }).join("");
+}
+
+/* Lista de la izquierda en dos niveles: clase (o grupo) y sus métodos.
+   Numeración 1, 1.1, 1.2…; solo se despliegan los subítems del grupo donde uno está. */
+function estructura(e) {
+  const filas = []; let n = 0, m = 0, padre = null, grupo = null;
+  e.items.forEach((x, i) => {
+    if (x.grupo && x.grupo !== grupo) { grupo = x.grupo; n++; m = 0; padre = "g" + n; filas.push({tipo: "grupo", nombre: x.grupo, i, num: String(n), padre}); }
+    if (x.nivel === 1) { m++; filas.push({tipo: "sub", i, num: `${n}.${m}`, padre, etiqueta: x.etiqueta || x.titulo}); }
+    else { grupo = null; n++; m = 0; padre = "i" + i; filas.push({tipo: "item", i, num: String(n), padre, etiqueta: x.titulo}); }
+  });
+  return filas;
+}
+function htmlLista(e) {
+  const filas = estructura(e), actual = filas.find(f => f.tipo !== "grupo" && f.i === item);
+  return filas.map(f => {
+    if (f.tipo === "grupo") return `<li class="grupo ${f.padre === actual.padre ? "abierto" : ""}"><button data-item="${f.i}"><span class="num">${f.num}</span>${esc(f.nombre)}</button></li>`;
+    if (f.tipo === "sub" && f.padre !== actual.padre) return "";
+    const esPadre = f.tipo === "item" && f.padre === actual.padre && f.i !== item;
+    return `<li class="${f.tipo === "sub" ? "sub" : ""} ${esPadre ? "padre" : ""}"><button data-item="${f.i}" aria-current="${f.i === item}"><span class="num">${f.num}</span>${esc(f.etiqueta)}</button></li>`;
+  }).join("");
+}
+/* «Dónde estoy»: Etapa › 1 Aviso › 1.2 descartar() */
+function miga(e) {
+  const filas = estructura(e), actual = filas.find(f => f.tipo !== "grupo" && f.i === item);
+  if (actual.tipo !== "sub") return `${actual.num} ${actual.etiqueta}`;
+  const cabeza = filas.find(f => f.padre === actual.padre && f.tipo !== "sub");
+  return `${cabeza.num} ${cabeza.nombre || cabeza.etiqueta} › ${actual.num} ${actual.etiqueta}`;
 }
 
 function renderFichas() {
   const e = R.etapas[etapa], it = e.items[item];
   $("etapa-titulo").textContent = e.titulo;
   $("etapa-idea").textContent = e.idea;
-  $("items").innerHTML = e.items.map((x, i) => `<li><button data-item="${i}" aria-current="${i === item}">${esc(x.titulo)}</button></li>`).join("");
+  $("items").innerHTML = htmlLista(e);
+  const elegido = $("items").querySelector("[aria-current=true]");
+  if (elegido) elegido.scrollIntoView({block: "nearest"});
   ruta(it.estacion || e.estacion);
   $("pila").innerHTML = "";
   $("archivo").textContent = "";
@@ -565,7 +617,7 @@ function renderFichas() {
   }
 
   // ficha
-  let html = `<h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
+  let html = `<p class="miga">${esc(miga(e))}</p><h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
   if (lineas.length) {
     html += `<section><h3>Línea por línea <small>(<kbd>↓</kbd> recorre)</small></h3><ul class="lineas">${lineas.map(([n, explicacion], i) =>
       `<li><button data-linea="${i}" aria-current="${i === lineaClave}"><span class="orden">${i + 1}</span><code>${n}: ${esc(R.codigo[it.archivo][n - 1].trim())}</code><span>${esc(explicacion)}</span></button></li>`).join("")}</ul></section>`;
@@ -587,7 +639,7 @@ function renderFichas() {
 
   // pie
   $("tiempo").innerHTML = e.items.map((x, i) => `<i data-item="${i}" title="${esc(x.titulo)}" style="--c:var(--${x.estacion || e.estacion || "dominio"})" class="${i < item ? "hecho" : ""} ${i === item ? "aqui" : ""}"></i>`).join("");
-  $("contador").textContent = `${e.titulo} · ${item + 1} de ${e.items.length}`;
+  $("contador").textContent = `${CORTO[e.id] || e.titulo} › ${miga(e)} · ${item + 1} de ${e.items.length}`;
   try { history.replaceState(null, "", "#" + e.id + "-" + it.id); } catch (error) {}
 }
 function irAItem(i) { const n = R.etapas[etapa].items.length; item = Math.max(0, Math.min(n - 1, i)); lineaClave = -1; render(); }

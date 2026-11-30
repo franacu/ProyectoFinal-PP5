@@ -13,6 +13,7 @@ import subprocess  # noqa: E402
 from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,  # noqa: E402
                        EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
 
+from caminos import CAMINOS  # noqa: E402
 from consulta import CONSULTA_APP, CONSULTA_DOMINIO, LINEAS_CONSULTA  # noqa: E402
 
 LINEAS.update(LINEAS_CONSULTA)
@@ -126,12 +127,25 @@ def agregar_metodos(etapa):
         posicion = [x["id"] for x in etapa["items"]].index(metodo["despues_de"])
         ficha = {k: v for k, v in metodo.items() if k not in ("despues_de", "lineas")}
         ficha["metodo"] = True
+        ficha["nivel"] = 1   # en la lista de la izquierda, subítem de su clase
+        ficha["etiqueta"] = ficha["titulo"].split(" · ")[-1]
+        if metodo["id"] in CAMINOS:
+            secciones = [s for s in ficha["ficha"] if s[0] != "Dónde se usa"]
+            secciones.insert(1, ["Dónde se usa", CAMINOS[metodo["id"]]])
+            ficha["ficha"] = secciones
         etapa["items"].insert(posicion + 1, ficha)
         LINEAS[etapa["id"] + "-" + metodo["id"]] = metodo["lineas"]
     return etapa
 
 
+# Fichas de clase que dependen de otra (se muestran como subítem de esa clase)
+SUBITEMS_DE_CLASE = {"estados-aviso", "nota", "valores-mision"}
+
+
 def preparar(etapa):
+    for item in etapa["items"]:
+        if etapa["id"] == "clases" and item["id"] in SUBITEMS_DE_CLASE:
+            item["nivel"] = 1
     for item in etapa["items"]:
         if "codigo" in item:
             archivo, desde, hasta = rango(item["codigo"])

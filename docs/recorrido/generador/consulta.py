@@ -876,6 +876,30 @@ ITEMS_APP = [
           ], estacion="mongo"),
 ]
 
+# Grupos de la lista de la izquierda: cada ficha queda como subítem de su clase o de su capa.
+GRUPOS_DOMINIO = [("aviso-", "Aviso"), ("emergencia-", "Emergencia"), ("mision-", "Misión"),
+                  ("vista-mision", "Misión"), ("unidad-", "Unidad"), ("flota-", "Flota"),
+                  ("vehiculo-", "Vehículos y equipo"), ("equipo", "Vehículos y equipo"),
+                  ("", "Valores, catálogos y ayudantes")]
+GRUPOS_APP = [("router-", "Router (HTTP)"), ("dto-", "DTO (el JSON)"), ("servicio-", "Servicios (casos de uso)"),
+              ("repos-", "Repositorios y MongoDB"), ("esquema-", "Esquemas (documento ⇄ objeto)"),
+              ("seguridad-", "Seguridad (Keycloak)"), ("", "Armado de la aplicación")]
+
+
+def agrupar(items, grupos):
+    for item in items:
+        for prefijo, grupo in grupos:
+            if item["id"].startswith(prefijo):
+                item["grupo"] = grupo
+                item["nivel"] = 1
+                item["etiqueta"] = item["titulo"].split(" · ")[-1]
+                break
+
+
+agrupar(ITEMS_DOMINIO, GRUPOS_DOMINIO)
+agrupar(ITEMS_APP, GRUPOS_APP)
+
+
 # Una línea más por cada método chico, para que ninguno quede sin explicar.
 EXTRA = {
     D + "-aviso-estados": [
