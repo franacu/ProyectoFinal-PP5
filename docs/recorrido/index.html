@@ -212,7 +212,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:00</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:10</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -244,12 +244,10 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <div class="controles">
       <button id="atras" aria-label="Paso anterior">←</button>
       <button id="adelante" aria-label="Paso siguiente">→</button>
-      <button id="nota-sig" aria-label="Próximo punto clave">★</button>
-      <button id="play" aria-label="Reproducir">▶</button>
     </div>
   </footer>
 </div>
-<script src="datos.js?v=76454033"></script>
+<script src="datos.js?v=fc60bdff"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -586,7 +584,6 @@ function renderReproductor() {
   const cambio = $("caja-base").querySelector(".mas");
   if (cambio) { const caja = cambio.closest(".json"); caja.scrollTop = cambio.offsetTop - caja.offsetTop - 40; }
 
-  $("play").textContent = reproduciendo ? "❚❚" : "▶";
   try { history.replaceState(null, "", "#" + clave); } catch (error) {}
 }
 
@@ -869,8 +866,6 @@ document.addEventListener("click", ev => {
   else if (b.dataset.i) irA(+b.dataset.i);
   else if (b.id === "atras") mover(-1);
   else if (b.id === "adelante") mover(1);
-  else if (b.id === "nota-sig") siguienteNota(1);
-  else if (b.id === "play") alternar();
 });
 document.addEventListener("keydown", ev => {
   if (ev.key === "ArrowRight" && ev.shiftKey) { siguienteCapa(); ev.preventDefault(); }
@@ -878,7 +873,6 @@ document.addEventListener("keydown", ev => {
   else if (ev.key === "ArrowLeft") { mover(-1); ev.preventDefault(); }
   else if (ev.key === "ArrowDown") { siguienteNota(1); ev.preventDefault(); }
   else if (ev.key === "ArrowUp") { siguienteNota(-1); ev.preventDefault(); }
-  else if (ev.key === " ") { alternar(); ev.preventDefault(); }
   else if ((ev.key === "PageDown" || ev.key === "PageUp") && !esReproductor()) {
     const j = etapa + (ev.key === "PageDown" ? 1 : -1);
     if (j >= 0 && j < R.etapas.length) irAEtapa(j);
