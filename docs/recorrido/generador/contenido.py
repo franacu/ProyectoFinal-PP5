@@ -340,6 +340,31 @@ CLASES = {
              ["Métodos", ["agregar_nota()", "descartar()", "aceptar() → Emergencia", "restaurar() (desde la base)"]],
              ["Tema", "Encapsulamiento: solo @property de lectura, colecciones como tuple."],
          ]},
+        {"id": "estados-aviso", "titulo": "Estados del aviso (EstadoAviso)",
+         "codigo": {"archivo": "dominio/aviso.py", "texto": "class EstadoAviso(Enum):", "lineas": 90},
+         "ficha": [
+             ["Para qué está EstadoAviso", "Es la lista cerrada de NOMBRES de los estados: pendiente, aceptado, "
+                                           "descartado. Es lo que ve el mundo de afuera: viaja en el JSON "
+                                           "(\"estado\": \"pendiente\"), se guarda en Mongo y se usa para filtrar "
+                                           "(GET /avisos?estado=pendiente). Solo es un nombre: no tiene comportamiento."],
+             ["Y las clases _Pendiente, _Aceptado, _Descartado", "Son los estados de verdad (patrón State): cada "
+                                           "una decide qué se puede hacer con el aviso en ese momento. Son privadas "
+                                           "(guion bajo): solo el aviso las usa. Cada una lleva su nombre público en "
+                                           "el atributo `nombre`."],
+             ["Tres piezas con nombre parecido (ninguna se confunde con otra)", [
+                 "Aviso.descartar() → el MÉTODO: es el único que DESCARTA, la acción.",
+                 "Descarte → los DATOS del descarte: quién, por qué y cuándo. Como un acta: no hace nada, se guarda.",
+                 "_Descartado → el ESTADO en que queda el aviso: decide qué se puede hacer después (nada: todo lanza error).",
+                 "EstadoAviso.DESCARTADO → el NOMBRE de ese estado, el que viaja en el JSON y se guarda en Mongo.",
+             ]],
+             ["Cómo se combinan al descartar", [
+                 "1. aviso.descartar() le pregunta al estado actual: _Pendiente devuelve _Descartado().",
+                 "2. Crea el Descarte con la justificación (si está vacía, Descarte lanza).",
+                 "3. Guarda el Descarte y cambia _estado a _Descartado.",
+                 "4. Desde afuera, aviso.estado devuelve EstadoAviso.DESCARTADO.",
+             ]],
+             ["Tema", "State (clase 5, diap. 11–17): el aviso no pregunta «¿estoy pendiente?»; le delega al objeto estado."],
+         ]},
         {"id": "nota", "titulo": "Nota y Descarte",
          "codigo": {"archivo": "dominio/aviso.py", "clases": ["Nota", "Descarte"]},
          "ficha": [
@@ -347,6 +372,9 @@ CLASES = {
               "exige justificación."],
              ["Tipo", "Objetos valor: se validan en __init__ y después no cambian (propiedades sin setter)."],
              ["Por qué", "Si la nota no tiene texto, Nota(...) lanza y nunca existe una nota inválida."],
+             ["¿Descarte descarta?", "No. Descarte no tiene ningún método que descarte: es solo el registro de "
+                                     "los datos del descarte (quién, por qué, cuándo), validados al crearse. El que "
+                                     "descarta es el método Aviso.descartar(), que crea un Descarte y lo guarda."],
              ["Tema", "Invariantes en el constructor (clase 3, diap. 11)."],
          ]},
         {"id": "emergencia", "titulo": "Emergencia",
@@ -622,6 +650,17 @@ LINEAS = {
         ("self._registros = [primer_registro]", "Se crea el historial con su primer registro, «aviso registrado» (§9)."),
         ("def notas(self):", "Se declara la propiedad notas, que devuelve una tupla. Una tupla no tiene append: desde afuera nadie puede agregar una nota salteándose las reglas."),
     ],
+    "clases-estados-aviso": [
+        ("class EstadoAviso(Enum):", "Se declara EstadoAviso como Enum: una lista cerrada de nombres. No hay otros estados posibles."),
+        ("PENDIENTE = \"pendiente\"", "Cada valor es el texto que viaja en el JSON y se guarda en Mongo: \"pendiente\", \"aceptado\", \"descartado\"."),
+        ("class _Estado(ABC):", "La base abstracta del patrón State: define las preguntas que el aviso le hace a su estado (¿admitís una nota?, ¿se puede descartar?, ¿aceptar?)."),
+        ("nombre: EstadoAviso", "Cada estado lleva su nombre público. Por eso la propiedad aviso.estado devuelve el nombre y no el objeto."),
+        ("class _Pendiente >> def descartar", "En pendiente, descartar() devuelve el estado siguiente: _Descartado(). No descarta nada: solo dice a qué estado se pasa. El que descarta es Aviso.descartar()."),
+        ("class _Descartado(_Estado):", "_Descartado es el estado en que queda el aviso DESPUÉS de descartarlo."),
+        ("raise AvisoNoPendiente(\"Un aviso descartado no puede evaluarse\")", "Si se intenta descartar o aceptar otra vez, lanza AvisoNoPendiente (409)."),
+        ("class _Descartado >> def validar_descarte", "Al leer el aviso desde la base: un aviso descartado tiene que tener guardado su Descarte."),
+        ("_CLASE_DE_ESTADO = {", "Traduce el nombre guardado en Mongo (EstadoAviso) a la clase del estado. Lo usa Aviso.restaurar()."),
+    ],
     "clases-nota": [
         ("raise NotaInvalida(\"La nota no puede estar vacía\")", "El constructor valida el texto: si viene vacío, lanza NotaInvalida y la nota nunca se crea."),
         ("self._texto = texto", "Se guardan los datos en atributos privados, una sola vez."),
@@ -825,6 +864,8 @@ METODOS = [
          ["Para qué", "El operador decide que el aviso no amerita una emergencia y lo descarta con una justificación (R4)."],
          ["Qué recibe", ["operador_id: quién descarta", "justificacion: por qué (obligatoria)", "fecha_hora: cuándo"]],
          ["Dónde se usa", "POST /avisos/{aviso_id}/descarte → Router.descartar → ServicioAvisos.descartar → aviso.descartar()."],
+         ["Quién hace qué", ["Este método es el que DESCARTA.", "Descarte: guarda quién, por qué y cuándo.",
+                             "_Descartado: el estado en que queda el aviso.", "EstadoAviso.DESCARTADO: su nombre en el JSON y en Mongo."]],
      ],
      "lineas": [
          ("estado_siguiente = self._estado.descartar()", "Se le pide al estado el siguiente: _Pendiente devuelve _Descartado(); los otros lanzan AvisoNoPendiente. Se guarda en una variable, todavía no se asigna."),
