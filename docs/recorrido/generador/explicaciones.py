@@ -233,3 +233,33 @@ CONDICION = {
         "Se llama a verificar(), que compara su perfil ({perfil}) con los perfiles que permite esta ruta. Si no "
         "coincide, termina con un 403 y nunca llegamos al router."],
 }
+
+# «Levantamos el servicio»: qué hace la función, qué retorna y de qué línea del arranque sale.
+SERVICIO = {
+    "servicio_de_avisos": {
+        "clase": "ServicioAvisos",
+        "linea_main": "aplicacion.state.servicio_avisos = ServicioAvisos(repos.avisos, repos.emergencias, reloj)",
+        "arbol": [["_avisos", "RepositorioAvisosMongo → colección «avisos»"],
+                  ["_emergencias", "RepositorioEmergenciasMongo → colección «emergencias»"],
+                  ["_reloj", "reloj_del_sistema (da la hora)"]],
+        "area": "los avisos: registrar, agregar nota, descartar y aceptar",
+        "ejemplo": "servicio.registrar(...)",
+    },
+    "servicio_de_emergencias": {
+        "clase": "ServicioEmergencias",
+        "linea_main": "aplicacion.state.servicio_emergencias = ServicioEmergencias(repos.emergencias, repos.flota, reloj)",
+        "arbol": [["_emergencias", "RepositorioEmergenciasMongo → colección «emergencias»"],
+                  ["_flota", "RepositorioFlotaMongo → colecciones «bases» y «unidades»"],
+                  ["_reloj", "reloj_del_sistema (da la hora)"]],
+        "area": "las emergencias y sus misiones: crear, asignar, iniciar, novedades, finalizar y cerrar",
+        "ejemplo": "servicio.crear_mision(...)",
+    },
+    "servicio_de_recursos": {
+        "clase": "ServicioRecursos",
+        "linea_main": "aplicacion.state.servicio_recursos = ServicioRecursos(repos.flota, reloj)",
+        "arbol": [["_flota", "RepositorioFlotaMongo → colecciones «bases» y «unidades»"],
+                  ["_reloj", "reloj_del_sistema (da la hora)"]],
+        "area": "las bases y unidades: personal, vehículo, equipo y condición",
+        "ejemplo": "servicio.retirar_personal(...)",
+    },
+}
