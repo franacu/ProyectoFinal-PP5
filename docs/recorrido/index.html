@@ -218,7 +218,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:25</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:35</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -253,7 +253,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=a80becfe"></script>
+<script src="datos.js?v=ea64a394"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -750,7 +750,7 @@ function renderFichas() {
   }
 
   // ficha
-  let html = `<p class="miga">${esc(miga(e))}</p><h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
+  let html = `${e.items.length > 1 ? `<p class="miga">${esc(miga(e))}</p>` : ""}<h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
   if (lineas.length) {
     html += `<section><h3>Línea por línea</h3><ul class="lineas">${lineas.map(([n, explicacion], i) =>
       `<li><button data-linea="${i}" aria-current="${i === lineaClave}"><span class="orden">${i + 1}</span><code>${n}: ${esc(R.codigo[it.archivo][n - 1].trim())}</code><span>${esc(explicacion)}</span></button></li>`).join("")}</ul></section>`;
