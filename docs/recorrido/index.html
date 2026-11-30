@@ -21,7 +21,7 @@
 :root{color-scheme:light dark;--titulo:"Barlow Condensed","Arial Narrow",sans-serif;--texto:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   --bg:light-dark(#ffffff,#12151a);--panel:light-dark(#f4f5f7,#1a1e25);--line:light-dark(#d9dce1,#2c323c);
   --ink:light-dark(#15171c,#e9ecf1);--soft:light-dark(#5b6270,#9aa3b2);
-  --marca:light-dark(#ffe066,#5c4a00);--marca-borde:#f2b600;
+  --marca:light-dark(#ffe066,#5c4a00);--aqui:#6d28d9;--aqui-suave:light-dark(#ede4ff,#2e1a5c);--marca-borde:#f2b600;
   --seguridad:#6b4ea2;--router:#1f6fb2;--servicio:#0f8b8d;--dominio:#c2410c;--repositorio:#4b5563;
   --esquema:#4b5563;--dto:#1f6fb2;--mongo:#13795b;--errores:#d7261e;--app:#4b5563;--cliente:#15171c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -68,7 +68,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .guion .idea{color:var(--soft);margin:0 0 14px}
 .pedidos{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px}
 .pedidos button{width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center}
-.pedidos button[aria-current=true]{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.pedidos button[aria-current=true]{border-color:var(--aqui);background:var(--aqui-suave);box-shadow:inset 6px 0 0 var(--aqui)}
 .pedidos .clave{font:600 13px var(--mono);color:var(--soft)}
 .pedidos .tit{font-weight:500;line-height:1.25}
 .pedidos .ruta-http{grid-column:2/4;font:12px var(--mono);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -134,13 +134,14 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 /* fichas */
 .items{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .items button{width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:7px 10px;font-weight:500;line-height:1.25}
-.items button[aria-current=true]{border-color:var(--ink);background:var(--panel);box-shadow:inset 4px 0 0 var(--ink)}
+.items button[aria-current=true],.items button[aria-current=true]:hover{border-color:var(--aqui);background:var(--aqui);color:#fff;box-shadow:none}
+.items button[aria-current=true] .num{color:#e6dcff}
 .items button:hover{background:var(--panel)}
 .items .num{display:inline-block;min-width:30px;font:600 12px var(--mono);color:var(--soft)}
 .items .sub button{padding:5px 10px 5px 26px;font-weight:400;font-size:15px}
 .items .sub .num{min-width:34px}
 .items .grupo button{font-weight:600}
-.items .grupo.abierto>button,.items .padre>button{color:var(--ink);background:var(--panel)}
+.items .grupo.abierto>button,.items .padre>button{color:var(--aqui);background:var(--aqui-suave)}
 .miga{font:13px var(--mono);color:var(--soft);margin:0 0 4px}
 .camino{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .camino li{position:relative;padding:0 0 10px 22px}
@@ -203,7 +204,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 22:30</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:00</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -242,7 +243,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
   </footer>
 </div>
-<script src="datos.js?v=3b81160c"></script>
+<script src="datos.js?v=475da99d"></script>
 <script>
 {
 const R = window.RECORRIDO;
