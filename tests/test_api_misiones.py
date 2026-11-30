@@ -6,7 +6,14 @@ punta a punta: código HTTP, motivo del rechazo y que nada quede modificado a me
 
 import pytest
 
-from tests.conftest import AVISO_DE_INCENDIO, jefe, operador, reportante, responsable, supervisor
+from tests.conftest import (
+    AVISO_DE_INCENDIO,
+    jefe,
+    operador,
+    reportante,
+    responsable,
+    supervisor,
+)
 
 RESPONSABLE, OPERADOR, SUPERVISOR = responsable(), operador(), supervisor()
 

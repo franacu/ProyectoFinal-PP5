@@ -7,8 +7,6 @@ from datetime import datetime
 
 import pytest
 
-from tests.comparar import datos
-
 from dominio.aviso import Aviso, Descarte, EstadoAviso, Nota, Ubicacion
 from dominio.catalogos import Gravedad, TipoSituacion
 from dominio.errores import (
@@ -17,6 +15,7 @@ from dominio.errores import (
     JustificacionVacia,
     NotaInvalida,
 )
+from tests.comparar import datos
 
 T0 = datetime(2026, 11, 20, 10, 0)
 T1 = datetime(2026, 11, 20, 10, 15)

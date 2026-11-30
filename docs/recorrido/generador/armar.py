@@ -15,6 +15,7 @@ from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,
                        RELACIONES)
 
 from caminos import CAMINOS  # noqa: E402
+from escenarios import ESCENARIOS  # noqa: E402
 from explicaciones import CONDICION, DESCRIPCION, ENCADENAN, ENTRADA_A_CAPA, ENTRADA_ARRANQUE, INTENCION, SERVICIO, VENTAJAS_SERVICIOS, FLUJO_PEDIDO, ENTRADA_ESPECIAL  # noqa: E402
 from consulta import CONSULTA_APP, CONSULTA_DOMINIO, LINEAS_CONSULTA  # noqa: E402
 
@@ -177,12 +178,8 @@ def lineas_de_prueba(archivo, desde, hasta):
 # ── Cierre: los 19 PV con sus pruebas ─────────────────────────
 
 def escenarios():
-    arbol = ast.parse((RAIZ / "docs/escenarios.py").read_text())
-    for nodo in arbol.body:
-        if isinstance(nodo, ast.Assign) and getattr(nodo.targets[0], "id", "") == "ESCENARIOS":
-            for tupla in nodo.value.elts:
-                valores = [e.value if isinstance(e, ast.Constant) else None for e in tupla.elts[:4]]
-                yield [v.replace("`", "") if v else v for v in valores]
+    for pv, titulo, pide, resuelve in ESCENARIOS:
+        yield [texto.replace("`", "") for texto in (pv, titulo, pide, resuelve)]
 
 
 def pruebas_por_pv():
@@ -354,12 +351,6 @@ for etapa in ETAPAS:
     etapa["tipo"] = "reproductor"
 todas = ([preparar(CLASES), preparar(RELACIONES), en_orden(preparar(INTERACCIONES))] + ETAPAS +
          [preparar(ARQUITECTURA), CIERRE, FUNCIONANDO])
-
-# imágenes que usan las fichas: se copian junto a la página
-destino_imagenes = RAIZ / "docs/recorrido/img"
-destino_imagenes.mkdir(parents=True, exist_ok=True)
-for origen in ("sistema/kc-roles.webp", "docs/docs-rutas.webp", "docs/docs-authorized.webp", "docker/desktop.webp"):
-    shutil.copy(RAIZ / "docs/img" / origen, destino_imagenes / origen.split("/")[-1])
 
 diagrama = {"cajas": CAJAS, "abstractas": ABSTRACTAS, "aristas": ARISTAS}
 for etapa in ETAPAS:

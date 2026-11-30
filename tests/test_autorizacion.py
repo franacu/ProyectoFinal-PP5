@@ -14,7 +14,14 @@ from fastapi.testclient import TestClient
 
 from app.auth import keycloak
 from app.main import Repositorios, crear_aplicacion
-from tests.conftest import AVISO_DE_INCENDIO, jefe, operador, reportante, responsable, supervisor
+from tests.conftest import (
+    AVISO_DE_INCENDIO,
+    jefe,
+    operador,
+    reportante,
+    responsable,
+    supervisor,
+)
 
 # ── PV12: cada perfil solo hace lo suyo ───────────────────────
 

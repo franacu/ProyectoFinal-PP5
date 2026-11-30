@@ -1,7 +1,6 @@
 """Contrato HTTP de /emergencias y traducción de errores a códigos HTTP."""
 
 import pytest
-
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 

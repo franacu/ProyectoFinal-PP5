@@ -5,15 +5,13 @@ TP Integrador 2026 · Paradigmas de Programación V · FIE-UNDEF
 Dominio en Python puro (solo biblioteca estándar), orientado a objetos, expuesto mediante una API REST
 (FastAPI) por capas con persistencia en MongoDB.
 
-**Ver en línea (presentación y diagramas):** https://franacu.github.io/ProyectoFinal-PP5/
+**Ver en línea:** https://franacu.github.io/ProyectoFinal-PP5/ — recorrido del backend: las clases, sus
+relaciones e interacciones, y el código real ejecutándose pedido por pedido, del JSON hasta MongoDB.
 
 ## Ver el proyecto en tu computadora (paso a paso)
 
-Si solo querés mirarlo, no hace falta instalar nada: abrí https://franacu.github.io/ProyectoFinal-PP5/
-(en esa versión los enlaces al enunciado y a VS Code no funcionan). Para correrlo en tu máquina:
-
-La versión en línea muestra la **presentación y los diagramas interactivos** (páginas HTML estáticas
-generadas a partir del código real). Para usar la API hacen falta además Docker y uv (pasos 3 y 3b).
+Para mirar el recorrido no hace falta instalar nada: alcanza con el enlace de arriba. Para correr el
+sistema hacen falta además Docker y uv (pasos 3 y 3b).
 
 **1. Requisitos**
 
@@ -29,7 +27,7 @@ git clone https://github.com/franacu/ProyectoFinal-PP5.git
 cd ProyectoFinal-PP5
 ```
 
-**3. Instalar y comprobar que todo funciona** (debe terminar con `351 passed`)
+**3. Instalar y comprobar que todo funciona** (debe terminar con `456 passed`)
 
 ```bash
 uv sync
@@ -91,48 +89,29 @@ O todo en contenedores: `docker compose up -d --build`. Para probar los endpoint
 Keycloak con cada perfil y después recorre avisos, recursos, misiones y cierre, con los casos negativos
 (401, 403, 409, 422), PV01, PV12 y PV18. Necesita la carga inicial y puede ejecutarse varias veces seguidas.
 
-**4. Generar la pantalla de presentación y diagramas**
+**4. El recorrido del backend**
+
+`docs/index.html` abre el recorrido (`docs/recorrido/`), el mismo que se publica en GitHub Pages.
+Se genera a partir del código real y de una ejecución grabada de la API:
 
 ```bash
-uv run python docs/crce.py
+uv run python docs/recorrido/generador/grabar.py     # ejecuta los pedidos con Keycloak y Mongo simulado
+uv run python docs/recorrido/generador/procesar.py   # arma los pasos
+uv run python docs/recorrido/generador/armar.py      # escribe docs/recorrido/datos.js y corre los tests
 ```
 
-(o `python3 docs/crce.py`; solo usa la biblioteca estándar). Crea `docs/crce.html`, `docs/diagrama.html`
-y `docs/backend_presentacion.html`.
-
-**5. Abrirla en el navegador**
-
-```bash
-open docs/crce.html          # macOS
-xdg-open docs/crce.html      # Linux
-start docs\crce.html         # Windows
-```
-
-Se abre una página con una barra lateral:
-
-| Tecla / botón | Qué hace |
-|---|---|
-| **Presentación** (`P`) | Avanza de a un clic con `Espacio` o `→`; `←` vuelve; `F` pantalla completa |
-| **Diagramas** (`D`) | Modelo de clases, estados de la misión y vista en lista; cada caja se vincula al código |
-| `M` | Achica o agranda el menú |
-
-Desde la presentación, tocar una clase del pie (o apretar `D`) abre el diagrama enfocado en esa clase.
-
-**6. Opcional: enlaces al enunciado y a VS Code**
-
-- Para que los botones "§ sección" abran el enunciado, copiá el PDF como `docs/enunciado.pdf`
-  (está en `.gitignore`: no se sube) y volvé a ejecutar el paso 4.
-- "Ver en VS Code" abre el archivo en la línea exacta, siempre que VS Code esté instalado y el
-  repositorio esté clonado en esta misma ubicación.
+`grabar.py` necesita Keycloak en `localhost:8080` con el realm `crce` (`docker compose up -d keycloak`).
+`armar.py` alcanza si solo cambian los textos.
 
 **Si algo falla**
 
 | Síntoma | Solución |
 |---|---|
 | `command not found: python` | Usá `python3` |
-| `uv: command not found` | Reabrí la terminal tras instalar uv, o usá la variante sin uv |
-| La presentación abre pero la barra lateral no cambia | Abrí `docs/crce.html`, no los otros dos archivos sueltos |
-| Los enlaces al enunciado no abren | Falta `docs/enunciado.pdf` (paso 6) |
+| `uv: command not found` | Reabrí la terminal tras instalar uv |
+| `docker`: «request returned 500 Internal Server Error» | Docker Desktop no está abierto o todavía arranca: abrilo y esperá «Engine running» |
+| La API responde 503 | Keycloak todavía está arrancando: esperá unos segundos |
+| «port is already allocated» | Otro proceso usa el 8000, 8080, 8081 o 27017: `docker compose down` y volvé a levantar |
 
 ## Estructura
 
@@ -166,7 +145,7 @@ tests/
   test_persistencia.py                      # esquemas versionados y repositorios Mongo
   escenarios.py                             # armado de datos de ejemplo
   comparar.py                               # compara objetos valor por sus datos
-PDFs_documentacion/        # enunciado, Avance 1 (avance-1.md) y primera entrega (PDF)
+documentacion/             # enunciado, Avance 1 y primera entrega (informe y presentación)
 app/                       # capa de aplicación (FastAPI + MongoDB); el dominio no la conoce
   main.py                  # crear_aplicacion(): servicios, routers y manejo de errores
   dependencies.py          # entrega a cada endpoint su servicio (Depends)
@@ -179,12 +158,11 @@ app/                       # capa de aplicación (FastAPI + MongoDB); el dominio
 keycloak/crce-realm.json   # realm con los cinco perfiles y los usuarios de demostración
 interfaz/                  # interfaz gráfica (HTML, CSS y JavaScript, sin compilación) servida en /app
 bruno/                     # colección de pedidos HTTP con sus verificaciones
+docker-compose.yaml        # MongoDB, Keycloak, la API y mongo-express
 docs/
-  crce.py                  # genera crce.html: barra lateral con presentación y diagramas
-  backend_presentacion.py  # la presentación: menú, recorrido general y un grupo por archivo
-  conformacion.py          # sección «Conformación del diagrama»: del enunciado a las clases y sus relaciones
-  guion_archivos.py        # las notas de cada diapositiva de código
-  diagrama_interactivo.py  # diagramas vinculados al código
+  index.html               # portada de GitHub Pages: abre el recorrido
+  recorrido/               # el recorrido del backend (index.html + datos.js + img/)
+    generador/             # graba la ejecución real de la API y arma datos.js
 ```
 
 ## Decisiones de diseño (resumen)
@@ -195,7 +173,7 @@ docs/
   misión y el vehículo contesta; no hay `isinstance` en el dominio (lo vigila `test_diseno.py`).
 - **Null Object** para la unidad asignada de una misión: liberar una misión pendiente es no hacer nada.
 - **Falla antes de modificar**: toda operación valida todo primero; un rechazo no deja cambios ni registros.
-- **Historial inmutable**: cada agregado expone sus `Registro` como tupla de objetos congelados.
+- **Historial inmutable**: cada agregado expone sus `Registro` como tupla; un registro solo se lee (propiedades sin setters) y su detalle se entrega como copia.
 - **Fechas como parámetro**: el dominio nunca llama a `datetime.now()`.
 
 ## Demostración integral (PV19) en la interfaz

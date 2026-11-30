@@ -28,7 +28,6 @@ from tests.escenarios import (
     unidad_de_rescate,
 )
 
-
 # ── PV03: prioridad ───────────────────────────────────────────
 
 def test_pv03_las_abiertas_salen_ordenadas_alta_media_baja():

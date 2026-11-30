@@ -280,7 +280,7 @@ def test_se_puede_cancelar_una_mision_pendiente_sin_unidad():
 
 
 def test_no_se_cancela_una_mision_en_ejecucion_ni_finalizada():
-    emerg, mision, unidad = mision_en_ejecucion()
+    emerg, mision, _ = mision_en_ejecucion()
 
     with pytest.raises(MisionEnEstadoInvalido):
         emerg.cancelar_mision(mision.id, "op-1", t(3))

@@ -9,8 +9,6 @@ from datetime import UTC, datetime
 import mongomock
 import pytest
 
-from tests.comparar import datos
-
 from app.avisos import esquema_mongo as esquema_avisos
 from app.avisos.mongo_repository import RepositorioAvisosMongo
 from app.emergencias import esquema_mongo as esquema_emergencias
@@ -19,7 +17,14 @@ from app.internal.esquema import EsquemaIncompatible, migrar
 from app.recursos import esquema_mongo as esquema_recursos
 from app.recursos.mongo_repository import RepositorioFlotaMongo
 from dominio.aviso import Aviso, EstadoAviso
-from dominio.catalogos import CategoriaEquipo, Competencia, CondicionServicio, Gravedad, ResultadoMision, TipoSituacion
+from dominio.catalogos import (
+    CategoriaEquipo,
+    Competencia,
+    CondicionServicio,
+    Gravedad,
+    ResultadoMision,
+    TipoSituacion,
+)
 from dominio.emergencia import EstadoEmergencia
 from dominio.equipamiento import Equipo
 from dominio.errores import MisionInvalida, RecursoDuplicado
@@ -29,6 +34,7 @@ from dominio.personal import Persona
 from dominio.unidad import Unidad
 from dominio.valores import Ubicacion
 from dominio.vehiculos import TransportePersonas, VehiculoRescate
+from tests.comparar import datos
 
 T0 = datetime(2026, 11, 20, 8, 0, tzinfo=UTC)
 
