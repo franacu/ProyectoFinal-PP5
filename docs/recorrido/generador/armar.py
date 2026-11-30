@@ -14,7 +14,7 @@ from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,
                        EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
 
 from caminos import CAMINOS  # noqa: E402
-from explicaciones import CONDICION, DESCRIPCION, ENCADENAN, ENTRADA_A_CAPA, ENTRADA_ARRANQUE, INTENCION, SERVICIO  # noqa: E402
+from explicaciones import CONDICION, DESCRIPCION, ENCADENAN, ENTRADA_A_CAPA, ENTRADA_ARRANQUE, INTENCION, SERVICIO, VENTAJAS_SERVICIOS  # noqa: E402
 from consulta import CONSULTA_APP, CONSULTA_DOMINIO, LINEAS_CONSULTA  # noqa: E402
 
 LINEAS.update(LINEAS_CONSULTA)
@@ -365,7 +365,7 @@ for etapa in ETAPAS:
     etapa["encadenan"] = ENCADENAN[etapa["id"]]
 for pedido in datos["pedidos"]:
     pedido["intencion"] = INTENCION[pedido["clave"]]
-salida = {"condicion": CONDICION, "descripcion": DESCRIPCION, "entrada_a_capa": ENTRADA_A_CAPA, "entrada_arranque": ENTRADA_ARRANQUE, "servicio": SERVICIO, "etapas": todas, "pedidos": datos["pedidos"], "codigo": codigo, "flujo": FLUJO, "diagrama": diagrama}
+salida = {"condicion": CONDICION, "descripcion": DESCRIPCION, "entrada_a_capa": ENTRADA_A_CAPA, "entrada_arranque": ENTRADA_ARRANQUE, "servicio": SERVICIO, "ventajas_servicios": VENTAJAS_SERVICIOS, "etapas": todas, "pedidos": datos["pedidos"], "codigo": codigo, "flujo": FLUJO, "diagrama": diagrama}
 destino = RAIZ / "docs/recorrido/datos.js"
 destino.parent.mkdir(parents=True, exist_ok=True)
 destino.write_text("window.RECORRIDO = " + json.dumps(salida, ensure_ascii=False) + ";\n")

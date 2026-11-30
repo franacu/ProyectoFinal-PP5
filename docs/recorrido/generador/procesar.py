@@ -20,6 +20,8 @@ EXPANDIR = {
     "RepositorioAvisosMongo.__init__", "RepositorioEmergenciasMongo.__init__", "RepositorioFlotaMongo.__init__",
     "ServicioAvisos.__init__", "ServicioEmergencias.__init__", "ServicioRecursos.__init__",
     "registrar_manejadores",
+    # condiciones previas: el servicio y el usuario (cada una en sus pasos)
+    "servicio_de_avisos", "servicio_de_emergencias", "servicio_de_recursos", "usuario_actual",
     # seguridad
     "requiere.<locals>.verificar",
     # router

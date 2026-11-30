@@ -107,6 +107,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .paso .explica{margin:6px 0 0;font-size:14px;line-height:1.4}
 .paso .capa-nueva{margin:0 0 6px;padding:6px 8px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:13.5px;line-height:1.35}
 .paso dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:13.5px;line-height:1.35}
+.ventajas{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.4}.ventajas li{margin-bottom:3px}
 .encadenan li.aqui{font-weight:600;color:var(--aqui)}
 .condiciones{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
 .condiciones li{display:grid;grid-template-columns:26px 1fr;gap:2px 8px}
@@ -207,7 +208,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 09:00</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 09:20</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -244,7 +245,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=b72666ff"></script>
+<script src="datos.js?v=b74dbc7c"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -387,6 +388,21 @@ function htmlFirmaDelRouter(p) {
     <p class="explica">FastAPI los prepara de izquierda a derecha antes de ejecutarlo: <code>servicio</code> viene de <code>Depends(servicio_${entrada.archivo.split("/")[1] === "avisos" ? "de_avisos" : entrada.archivo.split("/")[1] === "recursos" ? "de_recursos" : "de_emergencias"})</code> y <code>usuario</code> de <code>Depends(requiere(...))</code>, que a su vez necesita <code>usuario_actual()</code>.</p>`;
 }
 /* «Levantamos el servicio»: qué hace, qué retorna, de dónde sale y por qué hay tres. */
+function pasoServicio(momento, paso, p) {
+  const s = R.servicio[paso.funcion], nombre = paso.funcion.replace("servicio_de_", "servicio_");
+  if (momento === "entra") return {que:`Antes del router · 1 de 3: nos dirigimos a ${paso.funcion}()`, html:
+    `${htmlFirmaDelRouter(p)}
+    <p class="explica"><b>¿Por qué vamos acá?</b> El método del router tiene un parámetro <code>servicio</code> de tipo <code>${esc(s.clase)}</code>. FastAPI lo consigue llamando a <code>${esc(paso.funcion)}()</code>, en <code>app/dependencies.py</code>.</p>
+    <p class="explica"><b>¿Por qué hay tres servicios?</b> Uno por área del sistema: avisos, emergencias y recursos. Este se encarga de ${esc(s.area)}.</p>
+    <p class="explica"><b>Ventajas de tenerlos separados:</b></p><ul class="ventajas">${R.ventajas_servicios.map(v => `<li>${esc(v)}</li>`).join("")}</ul>`};
+  if (momento === "linea") return {que:`Busca el servicio en app.state`, html:`<code>${esc(textoDeSentencia(paso))}</code>
+    <p class="explica"><b>Qué hace:</b> no crea nada ni toca la base. Busca, dentro de la aplicación (<code>app.state</code>), un objeto que ya existe.</p>
+    <p class="explica"><b>De dónde sale:</b> lo creó <code>main.py</code> UNA vez, al arrancar el servidor:</p>
+    <pre class="json">${esc(s.linea_main)}</pre><button class="ir" data-ir="S0">Ver cómo se crea: S0 →</button>`};
+  return {que:`${paso.funcion}() trae el ${s.clase}`, html:`<p class="explica">Vuelve con el objeto <code>${esc(s.clase)}</code>, con todo lo que guardó adentro al arrancar:</p>
+    <pre class="json">${esc(s.clase)}\n${s.arbol.map(([a, d], k) => `${k === s.arbol.length - 1 ? "└──" : "├──"} ${a} → ${d}`).map(esc).join("\n")}</pre>
+    <p class="explica">FastAPI lo guarda para el parámetro <code>servicio</code> del router. Cuando entremos al router, lo va a usar: <code>${esc(s.ejemplo)}</code>.</p>`};
+}
 function htmlServicio(funcion, numero, p) {
   const s = R.servicio[funcion], nombre = funcion.replace("servicio_de_", "servicio_");
   return `<li><span class="n">${numero}</span><b>Levantamos el servicio</b><code>${esc(funcion)}()</code><span>
@@ -422,12 +438,25 @@ function describir(paso, p) {
       ? `El manejador de errores convirtió la excepción en este JSON y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}. Como la regla falló antes de guardar, en la base no cambió nada.`
       : `Volvemos hacia afuera: el router convierte el resultado en JSON con su DTO y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}.`} ${esc(CODIGO_HTTP[p.codigo] || "")}</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
     case "entra": {
-      if (R.condicion[paso.funcion]) return {que:"Antes de entrar al router", html:`<ol class="condiciones">${htmlCondicion(paso.funcion, 3, p)}</ol>`};
+      if (R.servicio[paso.funcion]) return pasoServicio("entra", paso, p);
+      if (paso.funcion === "usuario_actual") return {que:"Antes del router · 2 de 3: averiguamos quién manda el pedido",
+        html:`<p class="explica">Nos dirigimos a <code>usuario_actual()</code> en <code>app/auth/dependencies.py</code>. Es como el login: ${esc(QUIEN[p.usuario] || p.usuario)} ya inició sesión en Keycloak y recibió un token, que viaja en el encabezado <code>Authorization</code>. Acá se lee ese token, se le pregunta a Keycloak si es auténtico y no venció, y se arma el objeto <code>Usuario</code>.</p><p class="explica">Si no hay token o es falso, la historia termina acá con un 401.</p>`};
+      if (R.condicion[paso.funcion]) return {que:"Antes del router · 3 de 3: revisamos el permiso",
+        html:`<p class="explica">Nos dirigimos a <code>verificar()</code>, la función que armó <code>requiere(...)</code> para esta ruta. Compara el perfil del usuario (<b>${esc(PERFIL_DE[p.usuario] || "")}</b>) con los perfiles que la ruta permite. Si no coincide: 403, y nunca llegamos al router.</p>`};
       const argumentos = Object.entries(paso.valores).filter(([k]) => k !== "self");
       return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, html:explicacion(paso.funcion) + (argumentos.length ? "<br>Recibe " + argumentos.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(", ") : "")};
     }
-    case "sale": return {que:`Termina ${nombreLlamada(paso.funcion)}`, html:`Devuelve <code>${esc(paso.valor)}</code> a quien lo llamó${paso.pila && paso.pila.length ? ` (<code>${esc(paso.pila[paso.pila.length - 1])}</code>)` : ""}.`};
-    case "linea": return {que:`Ejecuta una línea de ${nombreLlamada(paso.funcion)}`, html:`<code>${esc(textoDeSentencia(paso))}</code>`};
+    case "sale":
+      if (R.servicio[paso.funcion]) return pasoServicio("sale", paso, p);
+      if (paso.funcion === "usuario_actual") return {que:`usuario_actual() trae el usuario`, html:`<p class="explica">Vuelve con <code>${esc(paso.valor)}</code>, perfil <b>${esc(PERFIL_DE[p.usuario] || "")}</b>. Ya sabemos quién manda el pedido. Falta ver si tiene permiso para esta ruta.</p>`};
+      return {que:`Termina ${nombreLlamada(paso.funcion)}`, html:`Devuelve <code>${esc(paso.valor)}</code> a quien lo llamó${paso.pila && paso.pila.length ? ` (<code>${esc(paso.pila[paso.pila.length - 1])}</code>)` : ""}.`};
+    case "linea":
+      if (R.servicio[paso.funcion]) return pasoServicio("linea", paso, p);
+      if (paso.funcion === "usuario_actual") return {que:`Ejecuta una línea de usuario_actual()`, html:`<code>${esc(textoDeSentencia(paso))}</code>${
+        /credenciales is None/.test(textoDeSentencia(paso)) ? `<p class="explica">¿Vino el token en el encabezado? Si no vino, 401.</p>`
+        : /desde_token/.test(textoDeSentencia(paso)) ? `<p class="explica">Dos llamadas encadenadas: <code>verificador.verificar(token)</code> comprueba el token con Keycloak y devuelve sus datos; <code>Usuario.desde_token(...)</code> arma el Usuario con esos datos.</p>`
+        : /try/.test(textoDeSentencia(paso)) ? `<p class="explica">Lo que sigue puede fallar (token falso, Keycloak caído, usuario sin perfil): cada error se traduce a su código HTTP.</p>` : ""}`};
+      return {que:`Ejecuta una línea de ${nombreLlamada(paso.funcion)}`, html:`<code>${esc(textoDeSentencia(paso))}</code>`};
     case "excepcion": return {que:`Lanza ${paso.error}`, mal:true, html:`${esc(paso.mensaje)}<br><small>en ${esc(paso.funcion)}: sube a quien la llamó</small>`};
     case "resumen": return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, mal:!!paso.error, html:explicacion(paso.funcion) + `<br>Devuelve <code>${esc(paso.error ? "lanza " + paso.error.error : paso.valor)}</code>` +
       (paso.base.length ? `<br>en la base: ${paso.base.map(b => `<code>${esc(b.operacion)} ${esc(b.coleccion)}</code>`).join(" ")}` : "")};
@@ -435,6 +464,8 @@ function describir(paso, p) {
       if (paso.llamadas.every(l => R.condicion[l.funcion])) return {que:"Antes de entrar al router",
         html:`${htmlFirmaDelRouter(p)}<ol class="condiciones">${
           paso.llamadas.map((l, k) => htmlCondicion(l.funcion, k + 1, p, l.valor)).join("")}</ol>`};
+      if (paso.llamadas.some(l => l.funcion === "VerificadorKeycloak.verificar")) return {que:"Keycloak verifica el token y se arma el Usuario",
+        html:paso.llamadas.map(l => `<code>${esc(l.funcion)}()</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
       return {que:"Se llaman funciones auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)}</code> → <code>${esc(l.valor)}</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
     case "base": return {que:`MongoDB: ${paso.operacion}`, html:`<p class="explica">El repositorio ejecuta esta operación sobre la base. Es el único punto donde el pedido toca MongoDB.</p>`};
   }

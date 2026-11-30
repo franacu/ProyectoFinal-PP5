@@ -66,6 +66,8 @@ DESCRIPCION = {
     "servicio_de_recursos": "Dependencia de FastAPI: entrega el ServicioRecursos creado al arrancar.",
     "usuario_actual": "Lee el encabezado Authorization, verifica la firma del token con Keycloak y arma el Usuario (id y perfil). Sin token o con token inválido: 401.",
     "requiere.<locals>.verificar": "La función que armó requiere(Perfil...): controla que el perfil del usuario sea uno de los permitidos para esta ruta. Si no, 403.",
+    "VerificadorKeycloak.verificar": "Verifica la firma del token con las claves públicas de Keycloak y que no esté vencido; devuelve los datos que trae adentro.",
+    "Usuario.desde_token": "Con los datos del token arma el Usuario: su nombre y su único perfil.",
     "Usuario.tiene_alguno_de": "Responde si el perfil del usuario está entre los permitidos.",
     # routers
     "Router.registrar": "Método del router de avisos para POST /avisos: convierte el JSON a objetos del dominio y llama al servicio.",
@@ -187,7 +189,7 @@ DESCRIPCION = {
 # Al pasar a otra capa: el relato de por dónde va el dato.
 ENTRADA_A_CAPA = {
     "app": "El pedido llegó al backend, pero todavía no entramos al router: antes, FastAPI levanta lo que el router va a necesitar.",
-    "seguridad": "Ya tenemos el servicio y sabemos quién es. Falta ver si tiene permiso para esta ruta.",
+    "seguridad": "Ya tenemos el servicio. Ahora entra la seguridad: averiguar quién manda el pedido y si tiene permiso.",
     "router": "Pasamos los controles: ahora sí entramos al router, el método que atiende esta ruta. El JSON ya llega validado.",
     "dto": "Hacemos una parada para convertir: del JSON (DTO) pasamos a objetos del dominio, o al revés.",
     "servicio": "El router no decide nada: le pasa el trabajo al servicio, que organiza el caso de uso.",
@@ -263,3 +265,12 @@ SERVICIO = {
         "ejemplo": "servicio.retirar_personal(...)",
     },
 }
+
+# Las cinco ventajas de tener un servicio por área (se muestran al entrar a servicio_de_*).
+VENTAJAS_SERVICIOS = [
+    "Cada uno recibe solo lo que usa: ServicioRecursos ni siquiera tiene el repositorio de avisos (bajo acoplamiento).",
+    "Un cambio queda en un solo lugar: si cambia cómo se retira personal, se toca ServicioRecursos y nada más.",
+    "Se prueba por separado: un test de avisos arma solo ServicioAvisos con repositorios en memoria.",
+    "Es fácil de encontrar: cada carpeta (avisos/, emergencias/, recursos/) tiene su router, su servicio y su repositorio.",
+    "Se crean UNA vez al arrancar y todos los pedidos comparten el mismo objeto: no se reconstruye nada en cada pedido.",
+]
