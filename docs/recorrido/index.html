@@ -212,7 +212,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:50</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 00:10</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -251,7 +251,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <div><div class="contador" id="contador"></div></div>
   </footer>
 </div>
-<script src="datos.js?v=5d02572d"></script>
+<script src="datos.js?v=cbf22066"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -270,7 +270,7 @@ const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"rout
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
   asignacion:"Asignación", ejecucion:"Ejecución", arquitectura:"Arquitectura", cierre:"19 PV",
-  "consulta-dominio":"Consulta: dominio", "consulta-app":"Consulta: app"};
+  interacciones:"Interacciones"};
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const pedidoPorClave = {};
@@ -603,7 +603,7 @@ function htmlLista(e) {
     if (f.tipo === "grupo") return `<li class="grupo ${f.padre === actual.padre ? "abierto" : ""}"><button data-item="${f.i}"><span class="num">${f.num}</span>${esc(f.nombre)}</button></li>`;
     if (f.tipo === "sub" && f.padre !== actual.padre) return "";
     const esPadre = f.tipo === "item" && f.padre === actual.padre && f.i !== item;
-    return `<li class="${f.tipo === "sub" ? "sub" : ""} ${esPadre ? "padre" : ""}"><button data-item="${f.i}" aria-current="${f.i === item}"><span class="num">${f.num}</span>${esc(f.etiqueta)}</button></li>`;
+    return `<li class="${f.tipo === "sub" ? "sub" : ""} ${esPadre ? "padre" : ""}"><button data-item="${f.i}" aria-current="${f.i === item}"><span class="num">${f.num}</span>${e.items[f.i].estrella ? "★ " : ""}${esc(f.etiqueta)}</button></li>`;
   }).join("");
 }
 /* «Dónde estoy»: Etapa › 1 Aviso › 1.2 descartar() */

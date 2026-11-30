@@ -122,25 +122,20 @@ EXPLICACION_PROPIEDADES = ("Todas las @property de esta clase dan acceso de SOLO
                            "cambiarlo hay que llamar a un método de la clase, que verifica las reglas.")
 
 
-def agregar_metodos(etapa):
-    """Inserta las fichas de métodos clave después de la ficha de su clase."""
-    for metodo in METODOS:
-        posicion = [x["id"] for x in etapa["items"]].index(metodo["despues_de"])
-        ficha = {k: v for k, v in metodo.items() if k not in ("despues_de", "lineas")}
-        ficha["metodo"] = True
-        ficha["nivel"] = 1   # en la lista de la izquierda, subítem de su clase
-        ficha["etiqueta"] = ficha["titulo"].split(" · ")[-1]
-        if metodo["id"] in CAMINOS:
-            secciones = [s for s in ficha["ficha"] if s[0] != "Dónde se usa"]
-            secciones.insert(1, ["Dónde se usa", CAMINOS[metodo["id"]]])
-            ficha["ficha"] = secciones
-        etapa["items"].insert(posicion + 1, ficha)
-        LINEAS[etapa["id"] + "-" + metodo["id"]] = metodo["lineas"]
-    return etapa
+def ficha_de_metodo(metodo):
+    """Una ficha de método clave (★: se muestra en la exposición), con su camino por capas."""
+    ficha = {k: v for k, v in metodo.items() if k not in ("despues_de", "lineas")}
+    ficha["metodo"] = True
+    ficha["estrella"] = True
+    if metodo["id"] in CAMINOS:
+        secciones = [s for s in ficha["ficha"] if s[0] != "Dónde se usa"]
+        secciones.insert(1, ["Dónde se usa", CAMINOS[metodo["id"]]])
+        ficha["ficha"] = secciones
+    return ficha
 
 
 # Fichas de clase que dependen de otra (se muestran como subítem de esa clase)
-SUBITEMS_DE_CLASE = {"estados-aviso", "nota", "valores-mision"}
+SUBITEMS_DE_CLASE = {"nota", "valores-mision"}
 
 
 def preparar(etapa):
@@ -256,15 +251,108 @@ CIERRE = {"id": "cierre", "tipo": "fichas", "titulo": "Cierre: los 19 PV", "minu
 
 
 def en_orden(etapa):
-    """En las fichas de consulta, los puntos se recorren de arriba hacia abajo del código."""
+    """Los puntos de cada ficha se recorren de arriba hacia abajo del código, sin repetir líneas."""
     for item in etapa["items"]:
-        item["lineas"].sort()
+        vistas, lineas = set(), []
+        for numero, texto in sorted(item.get("lineas", []), key=lambda par: par[0]):
+            if numero not in vistas:
+                vistas.add(numero)
+                lineas.append([numero, texto])
+        item["lineas"] = lineas
     return etapa
+
+
+# ── Interacciones: el comportamiento (los métodos), ordenado por clase ──
+POR_ID = {}
+for item in CLASES["items"] + CONSULTA_DOMINIO["items"]:
+    POR_ID[item["id"]] = item
+for metodo in METODOS:
+    POR_ID[metodo["id"]] = ficha_de_metodo(metodo)
+    LINEAS["interacciones-" + metodo["id"]] = metodo["lineas"]
+for clave in list(LINEAS):
+    if clave in ("clases-estados-aviso", "clases-estados"):
+        LINEAS["interacciones-" + clave[len("clases-"):]] = LINEAS[clave]
+    elif clave.startswith("consulta-dominio-"):
+        nueva = "interacciones-" + clave[len("consulta-dominio-"):]
+        LINEAS[nueva] = LINEAS.get(nueva, []) + LINEAS[clave]
+
+# Fichas que se fusionan: la primera recibe las líneas de la segunda
+FUSIONES = {"estados-aviso": "aviso-estados", "estados": "mision-estados", "distribucion": "distribucion-ayudante"}
+for destino, origen in FUSIONES.items():
+    LINEAS["interacciones-" + destino] = LINEAS.get("interacciones-" + destino, []) + LINEAS.pop("interacciones-" + origen, [])
+POR_ID["estados"]["titulo"] = "Los cinco estados de la misión (State)"
+POR_ID["estados"]["codigo"] = {"archivo": "dominio/mision.py", "texto": "class _Estado(ABC):", "lineas": 100}
+POR_ID["aviso-validar"]["titulo"] = "Registrar: el constructor valida (_validar_datos)"
+
+ORDEN_INTERACCIONES = [
+    ("Aviso", ["aviso-validar", "aviso-agregar-nota", "aviso-descartar", "aviso-aceptar", "estados-aviso",
+               "aviso-restaurar"]),
+    ("Emergencia", ["emergencia-crear-mision", "emergencia-asignar", "emergencia-operador", "emergencia-jefe",
+                    "emergencia-cerrar", "emergencia-estados", "emergencia-prioridad", "emergencia-restaurar"]),
+    ("Misión", ["mision-tipos", "mision-verificaciones", "mision-asignar", "mision-finalizar", "mision-operaciones",
+                "estados", "mision-null", "mision-emergencia", "vista-mision", "mision-restaurar"]),
+    ("Unidad", ["unidad-comprometer", "distribucion", "unidad-retirar", "unidad-personal-vehiculo",
+                "unidad-equipamiento", "unidad-condicion", "unidad-servicio", "unidad-restaurar"]),
+    ("Flota", ["flota-incorporar", "flota-altas", "flota-unicidad", "flota-consulta"]),
+    ("Vehículo y equipo", ["vehiculo-base", "vehiculo-categorias", "equipo"]),
+    ("Valores, catálogos y fábricas", ["valores", "catalogos", "fabricas", "registro-dato"]),
+]
+items_interacciones = []
+for grupo, ids in ORDEN_INTERACCIONES:
+    for id_ in ids:
+        item = dict(POR_ID[id_])
+        item["grupo"], item["nivel"] = grupo, 1
+        item["etiqueta"] = item["titulo"].split(" · ")[-1]
+        item.pop("estacion", None)
+        items_interacciones.append(item)
+INTERACCIONES = {
+    "id": "interacciones", "tipo": "fichas", "titulo": "Las interacciones", "minutos": 5, "estacion": "dominio",
+    "idea": "El comportamiento: qué se pueden pedir los objetos entre sí, método por método. ★ = se muestra en la exposición.",
+    "items": items_interacciones,
+}
+CLASES["items"] = [x for x in CLASES["items"] if x["id"] not in ("estados-aviso", "estados", "distribucion")]
+CLASES["minutos"] = 4
+CLASES["idea"] = "La estructura: qué es cada clase, qué atributos guarda y por qué son privados."
+
+# ── Arquitectura: cada capa con sus archivos como subítems ──
+APP = {x["id"]: x for x in CONSULTA_APP["items"]}
+for clave, lineas in list(LINEAS.items()):
+    if clave.startswith("consulta-app-"):
+        LINEAS["arquitectura-" + clave[len("consulta-app-"):]] = lineas
+ORDEN_ARQUITECTURA = [
+    ("capas", None, ["armado", "inyeccion", "reloj"]),
+    (None, "Router y DTO (el JSON)", ["router-avisos", "router-emergencias", "router-recursos", "dto-comunes",
+                                       "dto-avisos", "dto-emergencias", "dto-recursos"]),
+    (None, "Servicios (casos de uso)", ["servicio-avisos", "servicio-emergencias-consultas",
+                                        "servicio-emergencias-operaciones", "servicio-recursos"]),
+    ("seguridad", None, ["seguridad-usuario", "seguridad-keycloak"]),
+    ("repositorio", None, ["repos-avisos", "repos-avisos-mongo", "repos-emergencias", "repos-emergencias-mongo",
+                           "repos-flota", "repos-flota-mongo", "reloj-conexion"]),
+    ("documento", None, ["esquema-comun", "esquema-avisos", "esquema-emergencias", "esquema-recursos"]),
+    ("errores-http", None, ["errores-manejadores"]),
+    ("swagger", None, []),
+    ("docker", None, ["semilla"]),
+]
+ORIGINAL = {x["id"]: x for x in ARQUITECTURA["items"]}
+nuevos = []
+for padre, grupo, hijos in ORDEN_ARQUITECTURA:
+    if padre:
+        nuevos.append(ORIGINAL[padre])
+    for id_ in hijos:
+        item = dict(APP[id_])
+        item["nivel"] = 1
+        item["etiqueta"] = item["titulo"]
+        item.pop("grupo", None)
+        if grupo:
+            item["grupo"] = grupo
+        nuevos.append(item)
+ARQUITECTURA["items"] = nuevos
 
 
 for etapa in ETAPAS:
     etapa["tipo"] = "reproductor"
-todas = [preparar(agregar_metodos(CLASES)), preparar(RELACIONES)] + ETAPAS + [preparar(ARQUITECTURA), CIERRE, en_orden(preparar(CONSULTA_DOMINIO)), en_orden(preparar(CONSULTA_APP))]
+todas = ([preparar(CLASES), preparar(RELACIONES), en_orden(preparar(INTERACCIONES))] + ETAPAS +
+         [preparar(ARQUITECTURA), CIERRE])
 
 # imágenes que usan las fichas: se copian junto a la página
 destino_imagenes = RAIZ / "docs/recorrido/img"
