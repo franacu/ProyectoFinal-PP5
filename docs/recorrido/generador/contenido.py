@@ -718,9 +718,9 @@ ARQUITECTURA = {
          "ficha": [["Qué es", "FastAPI genera la documentación de todas las rutas con sus esquemas Pydantic; "
                               "con Authorize se prueban con un token real."]]},
         {"id": "docker", "titulo": "Docker: todo con un comando", "estacion": "cliente",
-         "codigo": {"archivo": "docker-compose.yaml", "texto": "services:", "lineas": 60},
+         "codigo": {"archivo": "docker-compose.yaml", "texto": "services:", "lineas": 80},
          "imagenes": ["img/desktop.webp"],
-         "ficha": [["Qué levanta", "docker compose up: la API, MongoDB y Keycloak con el realm importado."]]},
+         "ficha": [["Qué levanta", "docker compose up: la API, MongoDB, Keycloak con el realm importado y mongo-express para mirar la base desde el navegador."]]},
     ],
 }
 
@@ -928,7 +928,8 @@ LINEAS = {
     "arquitectura-docker": [
         ("  api:", "Se declara el servicio api: la aplicación, construida con el Dockerfile del proyecto."),
         ("  db:", "Se declara el servicio db: MongoDB, con un volumen para que los datos no se pierdan al reiniciar."),
-        ("  keycloak:", "Se declara el servicio keycloak, que importa el realm crce con los cinco perfiles."),
+        ("  mongo-express:", "Se declara mongo-express: una página web para mirar la base crce en http://localhost:8081 (admin / admin)."),
+        ("image: quay.io/keycloak", "Se declara el servicio keycloak, que importa el realm crce con los cinco perfiles."),
     ],
 }
 
@@ -1153,6 +1154,7 @@ FUNCIONANDO = {
                  ["FastAPI · Swagger", "http://localhost:8000/docs", "Todas las rutas con sus DTO. Authorize + token para probarlas en vivo."],
                  ["FastAPI · ReDoc", "http://localhost:8000/redoc", "La misma documentación, en formato de lectura."],
                  ["Estado del servicio", "http://localhost:8000/estado", "GET /estado: responde si la API está en línea."],
+                 ["MongoDB · mongo-express", "http://localhost:8081/db/crce/", "La base crce en el navegador: colecciones avisos, emergencias, bases y unidades, con sus documentos."],
                  ["Keycloak · consola", "http://localhost:8080/admin/master/console/#/crce", "Usuarios, perfiles (roles) y el cliente crce-api. Entrar con admin / admin."],
                  ["Keycloak · realm crce", "http://localhost:8080/realms/crce/.well-known/openid-configuration", "La configuración pública del realm: de acá la API toma las claves que verifican los tokens."],
              ]],
@@ -1169,7 +1171,8 @@ FUNCIONANDO = {
                                                                   "gabi · jefe de U-ambulancia-1", "ines · jefe de U-transporte-1",
                                                                   "recursos1 · responsable de recursos",
                                                                   "supervisor1 · supervisor"]],
-                   ["MongoDB", ["Usuario: root", "Contraseña: example", "Base: crce",
+                   ["MongoDB · mongo-express (http://localhost:8081)", ["Usuario: admin", "Contraseña: admin"]],
+                   ["MongoDB · conexión directa (Compass o mongosh)", ["Usuario: root", "Contraseña: example", "Base: crce",
                                 "mongodb://root:example@localhost:27017/?authSource=admin"]]]},
     ],
 }

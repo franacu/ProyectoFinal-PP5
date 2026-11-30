@@ -38,6 +38,22 @@ services:
       retries: 12
       start_period: 5s
 
+  # Interfaz web para mirar MongoDB: http://localhost:8081 (admin / admin)
+  mongo-express:
+    image: mongo-express:1.0.2
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://root:example@db:27017/?authSource=admin
+      ME_CONFIG_MONGODB_ENABLE_ADMIN: "true"
+      ME_CONFIG_BASICAUTH: "true"
+      ME_CONFIG_BASICAUTH_ENABLED: "true"
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin
+    depends_on:
+      db:
+        condition: service_healthy
+
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.5
     command: ["start-dev", "--import-realm"]

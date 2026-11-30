@@ -57,7 +57,7 @@ uv run fastapi dev
 ```
 
 La **interfaz gráfica** queda en http://localhost:8000 (redirige a `/app/`), la documentación de la API en
-`/docs` y Keycloak en http://localhost:8080. En la interfaz se ingresa con los usuarios de la tabla; cada perfil
+`/docs`, Keycloak en http://localhost:8080 y la base MongoDB en http://localhost:8081 (mongo-express, `admin` / `admin`). En la interfaz se ingresa con los usuarios de la tabla; cada perfil
 ve solo sus pantallas y las operaciones rechazadas muestran el motivo (por ejemplo, `VehiculoIncompatible`).
 Keycloak tarda unos 30 segundos en arrancar; hasta entonces las operaciones responden 503.
 
