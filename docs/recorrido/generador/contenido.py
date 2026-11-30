@@ -493,7 +493,7 @@ ABSTRACTAS = ["Mision", "Vehiculo"]
 
 RELACIONES = {
     "id": "relaciones", "tipo": "fichas", "titulo": "Las relaciones", "minutos": 4, "estacion": "dominio",
-    "idea": "Cada flecha del diagrama es una línea de código. Elegí una relación y se marca en los dos lados.",
+    "idea": "Cada flecha del diagrama es una línea de código.",
     "items": [
         {"id": "todo", "titulo": "El diagrama completo", "vista": "diagrama", "aristas": "todas",
          "ficha": [["Cómo leerlo", ["◆ composición: la parte vive dentro del todo",

@@ -102,7 +102,6 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .nota h4{font:700 21px/1.1 var(--titulo);margin:0 0 6px}
 .nota p{margin:0 0 8px}
 .nota .tema{display:inline-block;font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--marca)}
-.nota.vacia{border-style:dashed;border-color:var(--line);color:var(--soft)}
 .paso{border-radius:10px;padding:10px 12px;background:var(--panel);font-size:14px}
 .paso .que{font:600 17px/1.2 var(--titulo)}
 .paso code{font:13px var(--mono);overflow-wrap:anywhere}
@@ -128,7 +127,6 @@ footer{border-top:1px solid var(--line);padding:8px 20px 10px;display:grid;grid-
 .tiempo i.conNota::after{content:"";position:absolute;left:50%;top:-6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--marca-borde)}
 .tiempo i.mal{background:var(--errores)}
 .contador{font:13px var(--mono);color:var(--soft);white-space:nowrap}
-.teclas{font-size:12px;color:var(--soft)}
 kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
 
 /* fichas */
@@ -204,7 +202,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:00</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:10</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -239,11 +237,10 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <button id="play" aria-label="Reproducir">▶</button>
     </div>
     <div class="tiempo" id="tiempo" role="slider" aria-label="Línea de tiempo del pedido" tabindex="0"></div>
-    <div><div class="contador" id="contador"></div>
-      <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
+    <div><div class="contador" id="contador"></div></div>
   </footer>
 </div>
-<script src="datos.js?v=475da99d"></script>
+<script src="datos.js?v=c6f3ed18"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -433,7 +430,7 @@ function renderReproductor() {
   const d = describir(paso, p);
   $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}"><div class="que">${esc(d.que)}</div>${d.html}</div>`;
   if (paso.nota) $("nota").innerHTML = `<div class="nota"><h4>${esc(paso.nota.titulo)}</h4><p>${esc(paso.nota.texto)}</p><span class="tema">${esc(paso.nota.tema)}</span></div>`;
-  else $("nota").innerHTML = `<div class="nota vacia">Sin punto clave en este paso. <kbd>↓</kbd> salta al próximo.</div>`;
+  else $("nota").innerHTML = "";
   const valores = paso.valores || {};
   let previos = {};
   for (let i = indice - 1; i >= 0; i--) { if (lista[i].funcion === paso.funcion && lista[i].valores) { previos = lista[i].valores; break; } }
@@ -620,7 +617,7 @@ function renderFichas() {
   // ficha
   let html = `<p class="miga">${esc(miga(e))}</p><h2>${esc(it.titulo)}</h2>${htmlFicha(it.ficha)}`;
   if (lineas.length) {
-    html += `<section><h3>Línea por línea <small>(<kbd>↓</kbd> recorre)</small></h3><ul class="lineas">${lineas.map(([n, explicacion], i) =>
+    html += `<section><h3>Línea por línea</h3><ul class="lineas">${lineas.map(([n, explicacion], i) =>
       `<li><button data-linea="${i}" aria-current="${i === lineaClave}"><span class="orden">${i + 1}</span><code>${n}: ${esc(R.codigo[it.archivo][n - 1].trim())}</code><span>${esc(explicacion)}</span></button></li>`).join("")}</ul></section>`;
   }
   if (it.archivo && it.imagenes) html += it.imagenes.map(src => `<figure><img src="${esc(src)}" alt=""></figure>`).join("");
