@@ -17,7 +17,7 @@
    COLOUR blanco y tinta; cada capa tiene su color; resaltador amarillo de alta visibilidad;
           rojo solo para excepciones; verde Mongo solo para la base.
    TYPE   Barlow Condensed (rotulación de vehículos de emergencia), Barlow, IBM Plex Mono.
-   LAYOUT  guion | código | estado (variables, nota, base); línea de tiempo al pie. */
+   LAYOUT  guion | código | estado (variables, nota, base); botonera al pie. */
 :root{color-scheme:light dark;--titulo:"Barlow Condensed","Arial Narrow",sans-serif;--texto:Barlow,system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
   --bg:light-dark(#ffffff,#12151a);--panel:light-dark(#f4f5f7,#1a1e25);--line:light-dark(#d9dce1,#2c323c);
   --ink:light-dark(#15171c,#e9ecf1);--soft:light-dark(#5b6270,#9aa3b2);
@@ -127,16 +127,10 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .colecciones span{font:12px var(--mono);padding:2px 8px;border-radius:999px;border:1px solid var(--mongo);color:var(--mongo)}
 .colecciones span.toc{background:var(--mongo);color:#fff}
 
-/* línea de tiempo */
-footer{border-top:1px solid var(--line);padding:8px 20px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+/* botonera */
+footer{border-top:1px solid var(--line);padding:8px 20px 10px;display:flex;justify-content:center}
 .controles{display:flex;gap:6px}
 .controles button{min-width:44px;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:0 10px;font-weight:600}
-.tiempo{display:flex;height:34px;align-items:stretch;gap:1px;cursor:pointer}
-.tiempo i{flex:1;background:var(--c);opacity:.35;position:relative;border-radius:1px}
-.tiempo i.hecho{opacity:.85}.tiempo i.aqui{opacity:1;outline:2px solid var(--ink);z-index:1}
-.tiempo i.conNota::after{content:"";position:absolute;left:50%;top:-6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--marca-borde)}
-.tiempo i.mal{background:var(--errores)}
-.contador{font:13px var(--mono);color:var(--soft);white-space:nowrap}
 kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px}
 
 /* fichas */
@@ -212,7 +206,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 00:10</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 07:45</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -247,11 +241,9 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <button id="nota-sig" aria-label="Próximo punto clave">★</button>
       <button id="play" aria-label="Reproducir">▶</button>
     </div>
-    <div class="tiempo" id="tiempo" role="slider" aria-label="Línea de tiempo del pedido" tabindex="0"></div>
-    <div><div class="contador" id="contador"></div></div>
   </footer>
 </div>
-<script src="datos.js?v=cbf22066"></script>
+<script src="datos.js?v=df1cd0e4"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -507,9 +499,6 @@ function renderReproductor() {
   const cambio = $("caja-base").querySelector(".mas");
   if (cambio) { const caja = cambio.closest(".json"); caja.scrollTop = cambio.offsetTop - caja.offsetTop - 40; }
 
-  // línea de tiempo
-  $("tiempo").innerHTML = lista.map((x, i) => `<i data-i="${i}" title="${esc(x.funcion || x.tipo)}" style="--c:var(--${ESTACION_DE_CAPA[x.capa] || "router"})" class="${i < indice ? "hecho" : ""} ${i === indice ? "aqui" : ""} ${x.nota ? "conNota" : ""} ${x.tipo === "excepcion" ? "mal" : ""}"></i>`).join("");
-  $("contador").textContent = `${clave} · paso ${indice + 1} de ${lista.length}`;
   $("play").textContent = reproduciendo ? "❚❚" : "▶";
   try { history.replaceState(null, "", "#" + clave); } catch (error) {}
 }
@@ -688,8 +677,6 @@ function renderFichas() {
   }
 
   // pie
-  $("tiempo").innerHTML = e.items.map((x, i) => `<i data-item="${i}" title="${esc(x.titulo)}" style="--c:var(--${x.estacion || e.estacion || "dominio"})" class="${i < item ? "hecho" : ""} ${i === item ? "aqui" : ""}"></i>`).join("");
-  $("contador").textContent = `${CORTO[e.id] || e.titulo} › ${miga(e)} · ${item + 1} de ${e.items.length}`;
   try { history.replaceState(null, "", "#" + e.id + "-" + it.id); } catch (error) {}
 }
 function irAItem(i) { const n = R.etapas[etapa].items.length; item = Math.max(0, Math.min(n - 1, i)); lineaClave = -1; render(); }
