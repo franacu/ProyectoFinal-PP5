@@ -1138,3 +1138,38 @@ METODOS = [
          ("return False", "Nadie pudo cubrir el primer puesto: no existe la distribución."),
      ]},
 ]
+
+
+# ══ Verlo funcionando: todos los enlaces en un lugar ══════════
+
+FUNCIONANDO = {
+    "id": "funcionando", "tipo": "fichas", "titulo": "Verlo funcionando", "minutos": 3, "estacion": "cliente",
+    "idea": "Todo lo explicado corre de verdad. Desde acá se abre cada parte.",
+    "items": [
+        {"id": "enlaces", "titulo": "Todo en un lugar", "vista": "enlaces",
+         "enlaces": [
+             ["Con el sistema levantado (docker compose up -d --build)", [
+                 ["Interfaz web", "http://localhost:8000/app/", "La aplicación: se entra con un usuario de la tabla y cada perfil ve sus pantallas."],
+                 ["FastAPI · Swagger", "http://localhost:8000/docs", "Todas las rutas con sus DTO. Authorize + token para probarlas en vivo."],
+                 ["FastAPI · ReDoc", "http://localhost:8000/redoc", "La misma documentación, en formato de lectura."],
+                 ["Estado del servicio", "http://localhost:8000/estado", "GET /estado: responde si la API está en línea."],
+                 ["Keycloak · consola", "http://localhost:8080/admin/master/console/#/crce", "Usuarios, perfiles (roles) y el cliente crce-api. Entrar con admin / admin."],
+                 ["Keycloak · realm crce", "http://localhost:8080/realms/crce/.well-known/openid-configuration", "La configuración pública del realm: de acá la API toma las claves que verifican los tokens."],
+             ]],
+             ["En línea", [
+                 ["Repositorio en GitHub", "https://github.com/franacu/ProyectoFinal-PP5", "El código, los tests y el README con los pasos para levantarlo."],
+                 ["Este recorrido", "https://franacu.github.io/ProyectoFinal-PP5/", "La portada publicada en GitHub Pages."],
+             ]],
+         ],
+         "ficha": [["Cómo se levanta", ["docker compose up -d --build", "Levanta MongoDB, Keycloak (con el realm crce importado) y la API, que hace la carga inicial al arrancar.",
+                                        "Keycloak tarda unos 30 segundos: mientras tanto la API responde 503."]],
+                   ["Usuarios (contraseña: crce2026)", ["hospital, municipio · reportante", "operador1 · operador",
+                                                       "ana, diego, gabi, ines · jefe de unidad", "recursos1 · responsable de recursos",
+                                                       "supervisor1 · supervisor"]],
+                   ["MongoDB", "mongodb://localhost:27017, base crce. Se mira con MongoDB Compass o mongosh: "
+                               "colecciones avisos, emergencias, bases y unidades."],
+                   ["Para probar en vivo", "El mismo caso del recorrido: el hospital crea un aviso, el operador lo "
+                                           "acepta, crea un rescate y lo asigna a U-rescate-1; ana lo inicia y lo "
+                                           "finaliza; el supervisor cierra."]]},
+    ],
+}

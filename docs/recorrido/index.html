@@ -37,7 +37,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--marca-bord
 header{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line)}
 header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none}
 .etapas{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0}
-.etapas button{flex:none;border:0;background:none;padding:7px 7px;border-radius:6px;white-space:nowrap;
+.etapas button{flex:none;border:0;background:none;padding:7px 5px;border-radius:6px;white-space:nowrap;
   font:600 15px/1 var(--titulo);color:var(--soft)}
 @media (max-width:1500px){header h1 small,.etapas small{display:none}header{gap:12px}}
 .etapas .separador{flex:none;width:1px;background:var(--line);margin:4px 6px}
@@ -179,6 +179,12 @@ kbd{font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;b
 .dibujo{min-height:0;padding:6px 10px;overflow:auto}
 .dibujo svg{width:100%;height:100%;display:block}
 .codigo .l.rango{background:color-mix(in srgb,var(--marca) 16%,var(--bg));box-shadow:inset 4px 0 0 var(--marca-borde)}
+.enlaces{padding:24px;overflow:auto;height:100%;box-sizing:border-box}
+.enlaces h3{margin:4px 0 10px;font:700 18px var(--titulo)}.enlaces h3:not(:first-child){margin-top:22px}
+.enlaces .tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.enlaces a{display:grid;gap:4px;padding:12px 14px;border:2px solid var(--ink);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.enlaces a:hover,.enlaces a:focus-visible{border-color:var(--aqui);background:var(--aqui-suave)}
+.enlaces a b{font:700 17px var(--titulo)}.enlaces a code{font:12px var(--mono);color:var(--aqui);overflow-wrap:anywhere}.enlaces a span{font-size:13.5px;line-height:1.35;color:var(--soft)}
 .flujo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-content:center;height:100%;padding:24px}
 .flujo div{border:2px solid var(--ink);border-radius:12px;padding:14px;position:relative;background:var(--bg)}
 .flujo div:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translate(50%,-50%);font:700 24px var(--titulo)}
@@ -212,7 +218,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:10</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:25</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -247,7 +253,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=fc60bdff"></script>
+<script src="datos.js?v=a80becfe"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -265,7 +271,7 @@ const NOMBRE_CAPA = {cliente:"Cliente HTTP", seguridad:"Seguridad", router:"Rout
 const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"seguridad",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
-  asignacion:"Asignación", ejecucion:"Ejecución", arranque:"Arranque", arquitectura:"Arquitectura", cierre:"19 PV",
+  asignacion:"Asignación", ejecucion:"Ejecución", arranque:"Arranque", arquitectura:"Arquitectura", cierre:"19 PV", funcionando:"En vivo",
   interacciones:"Interacciones"};
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -704,6 +710,10 @@ function renderFichas() {
   if (it.vista === "flujo") {
     dibujo.hidden = false; codigo.hidden = true;
     dibujo.innerHTML = `<div class="flujo">${R.flujo.map(([quien, que, clase]) => `<div><b>${esc(quien)}</b><span>${esc(que)}</span><code>${esc(clase)}</code></div>`).join("")}</div>`;
+  } else if (it.vista === "enlaces") {
+    dibujo.hidden = false; codigo.hidden = true;
+    dibujo.innerHTML = `<div class="enlaces">${it.enlaces.map(([grupo, lista]) => `<h3>${esc(grupo)}</h3><div class="tarjetas">${
+      lista.map(([titulo, url, texto]) => `<a href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(titulo)}</b><code>${esc(url)}</code><span>${esc(texto)}</span></a>`).join("")}</div>`).join("")}</div>`;
   } else if (it.vista === "pruebas") {
     dibujo.hidden = false; codigo.hidden = true;
     const maximo = Math.max(...it.archivos.map(x => x[1]));

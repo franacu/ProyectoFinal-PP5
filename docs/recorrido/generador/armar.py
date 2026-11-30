@@ -11,7 +11,8 @@ import shutil  # noqa: E402
 import subprocess  # noqa: E402
 
 from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,  # noqa: E402
-                       EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
+                       EXPLICACION_DE_PRUEBA, FLUJO, FUNCIONANDO, GUION, LINEAS, METODOS, NOTAS,
+                       RELACIONES)
 
 from caminos import CAMINOS  # noqa: E402
 from explicaciones import CONDICION, DESCRIPCION, ENCADENAN, ENTRADA_A_CAPA, ENTRADA_ARRANQUE, INTENCION, SERVICIO, VENTAJAS_SERVICIOS, FLUJO_PEDIDO, ENTRADA_ESPECIAL  # noqa: E402
@@ -352,7 +353,7 @@ ARQUITECTURA["items"] = nuevos
 for etapa in ETAPAS:
     etapa["tipo"] = "reproductor"
 todas = ([preparar(CLASES), preparar(RELACIONES), en_orden(preparar(INTERACCIONES))] + ETAPAS +
-         [preparar(ARQUITECTURA), CIERRE])
+         [preparar(ARQUITECTURA), CIERRE, FUNCIONANDO])
 
 # imágenes que usan las fichas: se copian junto a la página
 destino_imagenes = RAIZ / "docs/recorrido/img"
