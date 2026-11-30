@@ -22,6 +22,8 @@ EXPANDIR = {
     "registrar_manejadores",
     # condiciones previas: el servicio y el usuario (cada una en sus pasos)
     "servicio_de_avisos", "servicio_de_emergencias", "servicio_de_recursos", "usuario_actual",
+    # leer el aviso de Mongo y rearmar el objeto (A2, A3, A4)
+    "ServicioAvisos.obtener", "app/avisos/esquema_mongo.py:desde_documento", "Aviso.restaurar",
     # seguridad
     "requiere.<locals>.verificar",
     # router
@@ -64,6 +66,11 @@ EXPANDIR = {
 }
 
 
+# Llamadas que se resumen aunque estén en EXPANDIR, cuando las hace esta función
+# (el constructor dentro de restaurar() ya se vio entero en A1).
+RESUMIR_DENTRO = {("Aviso.restaurar", "Aviso.__init__")}
+
+
 def procesar(pedido):
     pasos = []
     pila = []          # marcos abiertos: {"funcion", "expandido", "resumen"}
@@ -91,7 +98,9 @@ def procesar(pedido):
         if tipo == "llamada":
             padre = pila[-1] if pila else None
             padre_visible = padre is None or padre["expandido"]
-            if padre_visible and evento["funcion"] in EXPANDIR:
+            resumida = padre is not None and (padre["funcion"], evento["funcion"]) in RESUMIR_DENTRO
+            if padre_visible and not resumida and (evento["funcion"] in EXPANDIR
+                                                   or f'{evento["archivo"]}:{evento["funcion"]}' in EXPANDIR):
                 pila.append({"funcion": evento["funcion"], "expandido": True, "resumen": None})
                 pasos.append({"tipo": "entra", "archivo": evento["archivo"], "linea": evento["linea"],
                               "funcion": evento["funcion"], "capa": evento["capa"],

@@ -46,6 +46,18 @@ INTENCION = {
 
 # Qué hace cada función que aparece en las grabaciones.
 DESCRIPCION = {
+    # leer de Mongo y rearmar el objeto
+    "RepositorioAvisosMongo.obtener": "Busca el documento del aviso en la colección avisos (find_one) y lo convierte en objeto.",
+    "desde_documento": "Esquema: traduce el documento de Mongo al objeto del dominio (el camino inverso de a_documento).",
+    "Aviso.restaurar": "Rearma el Aviso guardado: constructor normal + el estado, las notas y el historial que tenía.",
+    "migrar": "Si el documento es de una versión vieja del esquema, lo lleva a la actual.",
+    "_nota_desde_documento": "Convierte una nota guardada en un objeto Nota.",
+    "registro_desde_documento": "Convierte un registro guardado en un objeto Registro.",
+    "ubicacion_desde_documento": "Convierte la ubicación guardada en un objeto Ubicacion.",
+    "fecha_desde_documento": "Se asegura de que la fecha leída tenga zona horaria (UTC).",
+    "_descarte_desde_documento": "Convierte el descarte guardado en un Descarte, o None si no hay.",
+    "_Pendiente.validar_descarte": "Un aviso pendiente no puede tener descarte guardado.",
+    "_Aceptado.validar_descarte": "Un aviso aceptado no puede tener descarte guardado.",
     # arranque (S0)
     "crear_aplicacion": "Arma la aplicación FastAPI: le agrega los routers, las rutas del sistema y los manejadores de errores, y le indica qué hacer al arrancar (lifespan).",
     "crear_aplicacion.<locals>.lifespan": "Lo que corre UNA vez al arrancar el servidor (antes del yield) y al apagarlo (después).",
@@ -195,7 +207,7 @@ ENTRADA_A_CAPA = {
     "servicio": "El router no decide nada: le pasa el trabajo al servicio, que organiza el caso de uso.",
     "dominio": "El servicio le pide la operación al dominio. Acá están las reglas: es el corazón del sistema.",
     "repositorio": "El dominio aceptó el cambio: ahora hay que guardarlo. Vamos al repositorio, que habla con MongoDB.",
-    "esquema": "Antes de guardar, el esquema traduce el objeto a un documento de Mongo.",
+    "esquema": "El esquema traduce entre el objeto del dominio y el documento de Mongo (al guardar, o al leer).",
     "errores": "Algo no cumplió una regla: el dominio lanzó una excepción. Nadie la atrapa en el camino, así que FastAPI la lleva a su manejador, que arma la respuesta de error.",
 }
 
@@ -274,3 +286,255 @@ VENTAJAS_SERVICIOS = [
     "Es fácil de encontrar: cada carpeta (avisos/, emergencias/, recursos/) tiene su router, su servicio y su repositorio.",
     "Se crean UNA vez al arrancar y todos los pedidos comparten el mismo objeto: no se reconstruye nada en cada pedido.",
 ]
+
+# El flujo completo de cada pedido: qué cambia, cómo lo hace el dominio y por dónde pasa en el servidor.
+# Se muestra resumido al empezar el pedido y completo al final.
+_CARGAR_EMERGENCIA = ("_obtener(): flota.cargar() lee «bases» y «unidades» y rearma la Flota; "
+                      "find_one en «emergencias» → Emergencia.restaurar() con sus misiones")
+FLUJO_PEDIDO = {
+    "S0": {
+        "cambia": ["Nada en la base: se crean los objetos que van a atender los pedidos",
+                   "app.state queda con servicio_avisos, servicio_emergencias y servicio_recursos"],
+        "dominio": "(el dominio no participa: todavía no hay pedidos)",
+        "servidor": ["uvicorn importa app/main.py → app = crear_aplicacion()",
+                     "cada Router.__init__ registra sus rutas (POST /avisos → registrar)",
+                     "registrar_manejadores(): qué código HTTP responde cada error",
+                     "lifespan(): conexion.conectar() con ping a Mongo",
+                     "se crean los repositorios (cada uno toma su colección)",
+                     "_instalar_servicios(): ServicioAvisos(...), ServicioEmergencias(...), ServicioRecursos(...)",
+                     "yield: el servidor queda esperando pedidos"],
+    },
+    "A1": {
+        "cambia": ["No existía → nace un Aviso en estado PENDIENTE (_Pendiente)",
+                   "Mongo: avisos 0 → 1"],
+        "dominio": "aviso = Aviso(reportante, ubicacion, tipo, gravedad, descripcion, fecha)\n"
+                   "  # el constructor: _validar_datos(...)  → si algo falta, 422\n"
+                   "  # self._estado = _Pendiente()          → nace pendiente\n"
+                   "  # self._notas = []  · self._descarte = None\n"
+                   "  # self._registros = [Registro(AVISO_REGISTRADO)]",
+        "servidor": ["POST /avisos con el JSON y el token del hospital",
+                     "servicio_de_avisos() → usuario_actual() → verificar(): perfil reportante",
+                     "Router.registrar(): convierte el JSON (DTO) a objetos del dominio",
+                     "ServicioAvisos.registrar(): crea el Aviso con la hora del reloj",
+                     "RepositorioAvisosMongo.guardar(): a_documento() → replace_one en «avisos»",
+                     "AvisoDetalle.desde_dominio() → 201 con el aviso"],
+    },
+    "A2": {
+        "cambia": ["El aviso sigue PENDIENTE; su lista de notas pasa de 0 a 1",
+                   "Mongo: se reemplaza el documento del aviso (avisos sigue en 1)"],
+        "dominio": "self._estado.permitir_nota()        # _Pendiente: pass → se permite\n"
+                   "if autor_id != self._reportante_id:  # solo su reportante → si no, 403\n"
+                   "nota = Nota(autor_id, texto, fecha) # valida el texto\n"
+                   "self._notas.append(nota)\n"
+                   "self._registros.append(Registro(NOTA_AGREGADA))",
+        "servidor": ["POST /avisos/{id}/notas (reportante)",
+                     "Router.agregar_nota(): el autor sale del token",
+                     "ServicioAvisos.obtener(): find_one en «avisos» → desde_documento() → Aviso.restaurar() "
+                     "(el aviso vuelve a ser objeto, con estado _Pendiente)",
+                     "aviso.agregar_nota(...)",
+                     "RepositorioAvisosMongo.guardar() → replace_one en «avisos»",
+                     "NotaDetalle → 201"],
+    },
+    "A3": {
+        "cambia": ["El aviso pasa de PENDIENTE (_Pendiente) a ACEPTADO (_Aceptado). Sigue siendo un aviso",
+                   "Nace un objeto NUEVO y distinto: la Emergencia, en estado ABIERTA (_Abierta), con el aviso_id de su origen",
+                   "Mongo: emergencias 0 → 1 y el aviso se reescribe con estado «aceptado»"],
+        "dominio": "estado_siguiente = self._estado.aceptar()   # 1. _Pendiente devuelve _Aceptado()\n"
+                   "emergencia = Emergencia(self._id, ...)       # 2. el aviso CREA la emergencia (_Abierta)\n"
+                   "registro = Registro(AVISO_ACEPTADO, ...)\n"
+                   "self._estado = estado_siguiente               # 3. recién ahora cambia el aviso\n"
+                   "self._registros.append(registro)\n"
+                   "return emergencia                             # la devuelve, no la guarda (dependencia)",
+        "servidor": ["POST /avisos/{id}/aceptacion (operador)",
+                     "Router.aceptar(): «alta» → Gravedad.ALTA",
+                     "ServicioAvisos.aceptar() → obtener(): find_one en «avisos» → Aviso.restaurar()",
+                     "aviso.aceptar(...) → devuelve la Emergencia",
+                     "RepositorioEmergenciasMongo.guardar() → replace_one en «emergencias» (nace el documento)",
+                     "RepositorioAvisosMongo.guardar() → replace_one en «avisos» (estado «aceptado»)",
+                     "EmergenciaDetalle → 201 con la emergencia"],
+    },
+    "A4": {
+        "cambia": ["Nada. El aviso ya está ACEPTADO y no se acepta dos veces"],
+        "dominio": "estado_siguiente = self._estado.aceptar()\n"
+                   "# ahora el estado es _Aceptado: _Aceptado.aceptar() lanza AvisoNoPendiente\n"
+                   "# la Emergencia NO se crea y el aviso NO cambia",
+        "servidor": ["POST /avisos/{id}/aceptacion otra vez",
+                     "ServicioAvisos.aceptar() → obtener() → Aviso.restaurar() con estado _Aceptado",
+                     "aviso.aceptar() lanza AvisoNoPendiente: no se llega a guardar nada",
+                     "la excepción sube hasta el manejador _conflicto → 409"],
+    },
+    "B1": {
+        "cambia": ["Nace una Misión de tipo Rescate, PENDIENTE (_Pendiente) y sin unidad (_SinUnidad)",
+                   "Queda DENTRO de la emergencia (composición): emergencia._misiones[id] = mision",
+                   "Mongo: la emergencia se reescribe con la misión adentro (emergencias sigue en 1)"],
+        "dominio": "mision = crear_mision(\"rescate\", objetivo, None)  # fábrica: «rescate» → clase Rescate\n"
+                   "emergencia.crear_mision(mision, operador, fecha):\n"
+                   "    self._estado.permitir_modificaciones()       # _Abierta: pass\n"
+                   "    mision.verificar_situacion(self._tipo)        # rescate se admite en incendio\n"
+                   "    self._misiones[mision.id] = mision\n"
+                   "    self._registros.append(Registro(MISION_CREADA))",
+        "servidor": ["POST /emergencias/{id}/misiones (operador)",
+                     "Router.crear_mision() → ServicioEmergencias.crear_mision()",
+                     "crear_mision() (fábrica) crea el Rescate",
+                     _CARGAR_EMERGENCIA,
+                     "emergencia.crear_mision(...)",
+                     "_guardar(): replace_one de las unidades y de la emergencia",
+                     "MisionDetalle → 201"],
+    },
+    "B2": {
+        "cambia": ["Nada. La misión nunca llega a existir"],
+        "dominio": "crear_mision(\"evacuacion\", objetivo, None)\n"
+                   "  → Evacuacion.crear(...) → Evacuacion.__init__(...)\n"
+                   "      if not es_entero_positivo(cantidad_personas):\n"
+                   "          raise MisionInvalida(...)   # falta la cantidad de personas",
+        "servidor": ["POST /emergencias/{id}/misiones con tipo «evacuacion» sin cantidad",
+                     "ServicioEmergencias.crear_mision(): la fábrica falla en la PRIMERA línea",
+                     "ni siquiera se carga la emergencia: no se toca la base",
+                     "manejador _dato_invalido → 422"],
+    },
+    "C0": {
+        "cambia": ["U-rescate-2 pasa de HABILITADA (_Habilitada) a EN MANTENIMIENTO (_EnMantenimiento)",
+                   "Mongo: se reescribe el documento de esa unidad"],
+        "dominio": "unidad.cambiar_condicion_de_servicio(\"en_mantenimiento\", ...)\n"
+                   "  → _CLASE_DE_CONDICION[condicion]()        # el nombre → _EnMantenimiento()\n"
+                   "  → _cambiar_condicion(...):\n"
+                   "        self._exigir_modificable()           # no puede estar comprometida\n"
+                   "        self._registros.append(Registro(UNIDAD_CONDICION_CAMBIADA))\n"
+                   "        self._condicion = condicion_nueva",
+        "servidor": ["PUT /unidades/U-rescate-2/condicion (responsable de recursos)",
+                     "Router.cambiar_condicion() → ServicioRecursos.cambiar_condicion()",
+                     "flota.cargar() → flota.unidad(\"U-rescate-2\")",
+                     "unidad.cambiar_condicion_de_servicio(...)",
+                     "RepositorioFlotaMongo.guardar_unidad() → replace_one en «unidades»",
+                     "UnidadDetalle → 200"],
+    },
+    "C1": {
+        "cambia": ["Nada. La misión sigue PENDIENTE y la unidad sigue libre"],
+        "dominio": "emergencia.asignar_mision(...) → mision.asignar(unidad):\n"
+                   "    estado_siguiente = self._estado.asignar()   # _Pendiente → _Asignada (todavía no se aplica)\n"
+                   "    unidad.comprometer(self):\n"
+                   "        self._condicion.verificar_habilitada()  # _EnMantenimiento lanza UnidadNoHabilitada",
+        "servidor": ["POST …/misiones/{id}/asignacion con U-rescate-2",
+                     "ServicioEmergencias.asignar(): " + _CARGAR_EMERGENCIA,
+                     "falla el primer control de comprometer(): no se guarda nada",
+                     "manejador _conflicto → 409"],
+    },
+    "C2": {
+        "cambia": ["Nada. La ambulancia no sirve para un rescate"],
+        "dominio": "unidad.comprometer(mision):\n"
+                   "    mision.verificar_vehiculo(self._vehiculo)\n"
+                   "      → Rescate.verificar_vehiculo(): vehiculo.verificar_rescate()\n"
+                   "      → Ambulancia NO redefine verificar_rescate(): corre el de Vehiculo\n"
+                   "      → lanza VehiculoIncompatible        # polimorfismo: sin un solo if",
+        "servidor": ["POST …/misiones/{id}/asignacion con U-ambulancia-1",
+                     "ServicioEmergencias.asignar() → emergencia.asignar_mision() → mision.asignar() → unidad.comprometer()",
+                     "se rechaza en el doble despacho: no se guarda nada",
+                     "manejador _conflicto → 409"],
+    },
+    "C3": {
+        "cambia": ["La misión pasa de PENDIENTE a ASIGNADA (_Asignada) y de _SinUnidad a _ConUnidad(U-rescate-1)",
+                   "U-rescate-1 queda COMPROMETIDA: unidad._mision_id = id de la misión",
+                   "Mongo: se reescriben la unidad y la emergencia"],
+        "dominio": "mision.asignar(unidad):\n"
+                   "    estado_siguiente = self._estado.asignar()  # 1. _Pendiente devuelve _Asignada()\n"
+                   "    unidad.comprometer(self):                  # 2. la unidad verifica todo\n"
+                   "        verificar_habilitada() · libre · vehículo operativo\n"
+                   "        mision.verificar_vehiculo / verificar_personal / verificar_equipamiento\n"
+                   "        self._mision_id = mision.id            #    y se reserva\n"
+                   "    self._asignacion = _ConUnidad(unidad)\n"
+                   "    self._estado = estado_siguiente             # 3. recién ahora cambia la misión",
+        "servidor": ["POST …/misiones/{id}/asignacion con U-rescate-1",
+                     "ServicioEmergencias.asignar(): " + _CARGAR_EMERGENCIA,
+                     "flota.unidad(\"U-rescate-1\") → emergencia.asignar_mision(...)",
+                     "_guardar(): replace_one en «unidades» (comprometida) y en «emergencias»",
+                     "MisionDetalle → 200"],
+    },
+    "C4": {
+        "cambia": ["Nada. Una unidad comprometida no se modifica"],
+        "dominio": "unidad.retirar_personal(\"carla\", ...):\n"
+                   "    self._exigir_modificable()   # tiene misión → lanza UnidadComprometida",
+        "servidor": ["DELETE /unidades/U-rescate-1/personal/carla (responsable de recursos)",
+                     "ServicioRecursos.retirar_personal(): flota.cargar() → flota.unidad(...)",
+                     "unidad.retirar_personal() lanza: no se guarda nada",
+                     "manejador _conflicto → 409"],
+    },
+    "D1": {
+        "cambia": ["Nada. Diego tiene el perfil correcto, pero no es el jefe de ESA unidad"],
+        "dominio": "mision.iniciar(\"diego\"):\n"
+                   "    estado_siguiente = self._estado.iniciar()     # _Asignada → _EnEjecucion (no se aplica)\n"
+                   "    self._asignacion.exigir_jefe(\"diego\")         # _ConUnidad → unidad.exigir_jefe()\n"
+                   "        # el jefe de U-rescate-1 es ana → NoEsJefeDeLaUnidad",
+        "servidor": ["POST …/misiones/{id}/inicio con el token de diego",
+                     "verificar(): perfil jefe_unidad → pasa (primer nivel)",
+                     "ServicioEmergencias.iniciar() → emergencia.iniciar_mision() → mision.iniciar()",
+                     "el dominio rechaza (segundo nivel): manejador _prohibido → 403"],
+    },
+    "D2": {
+        "cambia": ["La misión pasa de ASIGNADA (_Asignada) a EN EJECUCIÓN (_EnEjecucion)",
+                   "Mongo: se reescribe la emergencia"],
+        "dominio": "emergencia.iniciar_mision(...):\n"
+                   "    self._estado.permitir_modificaciones()   # _Abierta\n"
+                   "    mision.iniciar(\"ana\"):\n"
+                   "        estado_siguiente = self._estado.iniciar()  # _Asignada devuelve _EnEjecucion()\n"
+                   "        self._asignacion.exigir_jefe(\"ana\")       # es la jefa → pasa\n"
+                   "        self._estado = estado_siguiente\n"
+                   "    self._registros.append(Registro(MISION_INICIADA))",
+        "servidor": ["POST …/misiones/{id}/inicio con el token de ana",
+                     "ServicioEmergencias.iniciar(): " + _CARGAR_EMERGENCIA,
+                     "emergencia.iniciar_mision(...)",
+                     "_guardar(): replace_one en «unidades» y «emergencias»",
+                     "MisionDetalle → 200"],
+    },
+    "D3": {
+        "cambia": ["La misión sigue EN EJECUCIÓN; su lista de novedades pasa de 0 a 1",
+                   "Mongo: se reescribe la emergencia"],
+        "dominio": "mision.registrar_novedad(\"ana\", texto, fecha):\n"
+                   "    self._estado.permitir_novedad()      # _EnEjecucion: pass\n"
+                   "    self._asignacion.exigir_jefe(\"ana\")\n"
+                   "    self._novedades.append(Novedad(...))",
+        "servidor": ["POST …/misiones/{id}/novedades (ana)",
+                     "ServicioEmergencias.registrar_novedad() → emergencia.registrar_novedad() → mision.registrar_novedad()",
+                     "_guardar() → MisionDetalle → 201"],
+    },
+    "D4": {
+        "cambia": ["La misión pasa de EN EJECUCIÓN a FINALIZADA (_Finalizada), con su Resultado",
+                   "U-rescate-1 queda LIBRE otra vez: unidad._mision_id = None",
+                   "Mongo: se reescriben la unidad y la emergencia"],
+        "dominio": "mision.finalizar(\"ana\", resultado, tareas, fecha):\n"
+                   "    estado_siguiente = self._estado.finalizar()  # _EnEjecucion devuelve _Finalizada()\n"
+                   "    self._asignacion.exigir_jefe(\"ana\")\n"
+                   "    resultado_final = Resultado(resultado, tareas, fecha)\n"
+                   "    self._asignacion.liberar(self._id)          # _ConUnidad → unidad.liberar()\n"
+                   "    self._resultado = resultado_final\n"
+                   "    self._estado = estado_siguiente",
+        "servidor": ["POST …/misiones/{id}/finalizacion (ana)",
+                     "ServicioEmergencias.finalizar(): " + _CARGAR_EMERGENCIA,
+                     "emergencia.finalizar_mision(...) → registra MISION_FINALIZADA",
+                     "_guardar(): replace_one en «unidades» (liberada) y «emergencias»",
+                     "MisionDetalle → 200"],
+    },
+    "D5": {
+        "cambia": ["La emergencia pasa de ABIERTA (_Abierta) a CERRADA (_Cerrada)",
+                   "Desde ahora no admite cambios: cualquier operación da 409",
+                   "Mongo: se reescribe la emergencia"],
+        "dominio": "emergencia.cerrar(supervisor, fecha):\n"
+                   "    estado_siguiente = self._estado.cerrar(misiones):  # _Abierta.cerrar()\n"
+                   "        for mision: mision.verificar_concluida()  # todas finalizadas o canceladas\n"
+                   "        alguna mision.es_exitosa()                  # al menos una satisfactoria\n"
+                   "        return _Cerrada()\n"
+                   "    self._estado = estado_siguiente\n"
+                   "    self._registros.append(Registro(EMERGENCIA_CERRADA))",
+        "servidor": ["POST /emergencias/{id}/cierre (supervisor)",
+                     "ServicioEmergencias.cerrar(): " + _CARGAR_EMERGENCIA,
+                     "emergencia.cerrar(...)",
+                     "RepositorioEmergenciasMongo.guardar(): replace_one en «emergencias» (solo la emergencia)",
+                     "EmergenciaDetalle → 200"],
+    },
+}
+
+# Entradas especiales a una capa (según la función a la que se entra).
+ENTRADA_ESPECIAL = {
+    "ServicioAvisos.obtener": "Antes de operar, el servicio necesita el aviso: va a buscarlo.",
+    "RepositorioAvisosMongo.obtener": "Vamos al repositorio, pero esta vez a LEER: el aviso está guardado en Mongo.",
+    "Aviso.restaurar": "El documento vuelve a ser un objeto del dominio: restaurar() lo rearma con su estado.",
+}

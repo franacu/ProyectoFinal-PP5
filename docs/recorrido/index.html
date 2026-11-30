@@ -108,6 +108,10 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .paso .capa-nueva{margin:0 0 6px;padding:6px 8px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:13.5px;line-height:1.35}
 .paso dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:13.5px;line-height:1.35}
 .ventajas{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.4}.ventajas li{margin-bottom:3px}
+.flujo-pedido{display:block;margin:10px 0 0;padding:8px 10px;border:2px solid var(--aqui);border-radius:8px;background:var(--aqui-suave)}
+.flujo-pedido h4,.paso h4.sub{margin:8px 0 4px;font:700 14px var(--titulo);color:var(--aqui)}.flujo-pedido h4:first-child{margin-top:0}
+.flujo-pedido ul,.flujo-pedido ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.4}.flujo-pedido li{margin-bottom:3px}
+.flujo-pedido pre.json{white-space:pre-wrap;font-size:12px;margin:0}.flujo-pedido .ir{margin-top:8px}
 .encadenan li.aqui{font-weight:600;color:var(--aqui)}
 .condiciones{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:10px}
 .condiciones li{display:grid;grid-template-columns:26px 1fr;gap:2px 8px}
@@ -208,7 +212,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 09:20</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:00</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -245,7 +249,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=b74dbc7c"></script>
+<script src="datos.js?v=76454033"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -388,6 +392,17 @@ function htmlFirmaDelRouter(p) {
     <p class="explica">FastAPI los prepara de izquierda a derecha antes de ejecutarlo: <code>servicio</code> viene de <code>Depends(servicio_${entrada.archivo.split("/")[1] === "avisos" ? "de_avisos" : entrada.archivo.split("/")[1] === "recursos" ? "de_recursos" : "de_emergencias"})</code> y <code>usuario</code> de <code>Depends(requiere(...))</code>, que a su vez necesita <code>usuario_actual()</code>.</p>`;
 }
 /* «Levantamos el servicio»: qué hace, qué retorna, de dónde sale y por qué hay tres. */
+/* El flujo completo del pedido: qué cambia, cómo lo hace el dominio, por dónde pasa en el servidor. */
+function htmlFlujo(p, completo) {
+  const f = p.flujo, ultimo = pasosDe(p.clave).length - 1;
+  const cambia = `<div class="flujo-pedido"><h4>Qué cambia</h4><ul>${f.cambia.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  if (!completo) return cambia + `<button class="ir" data-i="${ultimo}">Ver el flujo completo →</button></div>`;
+  /* «código   # comentario» → el comentario en su propia línea, arriba del código */
+  const dominio = f.dominio.split("\n").map(l => { const m = l.match(/^(\s*)(.*?)\s{2,}#\s*(.*)$/);
+    return m ? `${m[1]}# ${m[3]}\n${m[1]}${m[2]}` : l; }).join("\n");
+  return cambia + `<h4>En el dominio</h4><pre class="json">${esc(dominio)}</pre>
+    <h4>En el servidor</h4><ol>${f.servidor.map(x => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
+}
 function pasoServicio(momento, paso, p) {
   const s = R.servicio[paso.funcion], nombre = paso.funcion.replace("servicio_de_", "servicio_");
   if (momento === "entra") return {que:`Antes del router · 1 de 3: nos dirigimos a ${paso.funcion}()`, html:
@@ -426,17 +441,17 @@ function describir(paso, p) {
   switch (paso.tipo) {
     case "pedido": if (p.arranque) return {que:"Arranca el servidor", html:`<p class="explica">${esc(p.intencion)}</p>
       <p class="explica">uvicorn importa <code>app/main.py</code>, y al importarlo se ejecuta su última línea: <code>app = crear_aplicacion()</code>. Ahí se arma la aplicación: sus rutas y sus manejadores de errores.</p>
-      <p class="explica">Después, antes de aceptar el primer pedido, FastAPI ejecuta <code>lifespan()</code>: se conecta a MongoDB y se crean los tres servicios, que quedan guardados en <code>app.state</code>. Todo esto pasa UNA sola vez.</p>`};
+      <p class="explica">Después, antes de aceptar el primer pedido, FastAPI ejecuta <code>lifespan()</code>: se conecta a MongoDB y se crean los tres servicios, que quedan guardados en <code>app.state</code>. Todo esto pasa UNA sola vez.</p>${htmlFlujo(p, false)}`};
       return {que:"Empieza el recorrido", html:`<p class="explica">${esc(p.intencion)} ${p.cuerpo
         ? `Para eso arma un JSON con los datos (abajo) y lo manda con <code>${esc(p.metodo)}</code> a <code>${esc(rutaCorta(p))}</code>: ${esc(p.metodo)} porque ${esc(METODO_HTTP[p.metodo] || "")}`
         : `No lleva JSON: todo lo que necesita va en la ruta. Lo manda con <code>${esc(p.metodo)}</code> a <code>${esc(rutaCorta(p))}</code>: ${esc(p.metodo)} porque ${esc(METODO_HTTP[p.metodo] || "")}`}</p>
       <p class="explica">En el encabezado viaja el token que Keycloak le dio a ${esc(QUIEN[p.usuario] || p.usuario)}: así el backend sabe quién es sin que lo diga el JSON.${p.cuerpo ? " Antes de llegar a nuestro código, FastAPI controla que el JSON tenga la forma correcta (el DTO de Pydantic); si no la tiene, corta con 422." : ""}</p>
-      <p class="explica">Al final vamos a ver que vuelve un <b>${p.codigo}</b>: ${esc(CODIGO_HTTP[p.codigo] || "")}</p>` +
+      <p class="explica">Al final vamos a ver que vuelve un <b>${p.codigo}</b>: ${esc(CODIGO_HTTP[p.codigo] || "")}</p>${htmlFlujo(p, false)}` +
       (p.cuerpo ? `<pre class="json">${esc(JSON.stringify(p.cuerpo, null, 2))}</pre>` : "")};
-    case "respuesta": if (p.arranque) return {que:"El servidor quedó listo", html:`<p class="explica">Ya existen los tres servicios en <code>app.state</code>. Cada pedido que llegue va a usar estos mismos objetos: <code>servicio_de_avisos()</code> solo los saca de acá.</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2))}</pre>`};
+    case "respuesta": if (p.arranque) return {que:"El servidor quedó listo", html:`<p class="explica">Ya existen los tres servicios en <code>app.state</code>. Cada pedido que llegue va a usar estos mismos objetos: <code>servicio_de_avisos()</code> solo los saca de acá.</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2))}</pre>${htmlFlujo(p, true)}`};
       return {que:`Fin del recorrido: vuelve un ${p.codigo}`, mal:p.codigo >= 400, html:`<p class="explica">${p.codigo >= 400
       ? `El manejador de errores convirtió la excepción en este JSON y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}. Como la regla falló antes de guardar, en la base no cambió nada.`
-      : `Volvemos hacia afuera: el router convierte el resultado en JSON con su DTO y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}.`} ${esc(CODIGO_HTTP[p.codigo] || "")}</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
+      : `Volvemos hacia afuera: el router convierte el resultado en JSON con su DTO y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}.`} ${esc(CODIGO_HTTP[p.codigo] || "")}</p>${htmlFlujo(p, true)}<h4 class="sub">El JSON que vuelve</h4><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
     case "entra": {
       if (R.servicio[paso.funcion]) return pasoServicio("entra", paso, p);
       if (paso.funcion === "usuario_actual") return {que:"Antes del router · 2 de 3: averiguamos quién manda el pedido",
@@ -538,7 +553,10 @@ function renderReproductor() {
   // paso, nota, variables
   const d = describir(paso, p);
   const pasoAnterior = lista[indice - 1];
-  const textoCapa = (p.arranque ? R.entrada_arranque : R.entrada_a_capa)[paso.capa];
+  /* al ENTRAR a una función: por qué se llega a esa capa; al VOLVER: a quién se vuelve */
+  const textoCapa = paso.tipo === "entra" || paso.tipo === "resumen" || paso.tipo === "grupo" || paso.tipo === "base"
+    ? (R.entrada_especial[paso.funcion] || (p.arranque ? R.entrada_arranque : R.entrada_a_capa)[paso.capa])
+    : paso.funcion ? `Volvemos a ${nombreLlamada(paso.funcion)}, que había hecho la llamada.` : null;
   const cambioDeCapa = pasoAnterior && paso.capa && pasoAnterior.capa !== paso.capa && textoCapa
     ? `<p class="capa-nueva"><b>${esc(NOMBRE_CAPA[pasoAnterior.capa] || pasoAnterior.capa)} → ${esc(NOMBRE_CAPA[paso.capa] || paso.capa)}.</b> ${esc(textoCapa)}</p>` : "";
   $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}">${cambioDeCapa}<div class="que">${esc(d.que)}</div>${d.html}</div>`;

@@ -86,6 +86,27 @@ GUION = {
 }
 
 NOTAS = [
+    # ── A2/A4: el aviso vuelve de Mongo ──
+    {"pedido": "A2", "funcion": "RepositorioAvisosMongo.obtener", "contiene": "find_one",
+     "titulo": "Cada pedido vuelve a leer",
+     "texto": "Entre un pedido y otro el aviso no queda en memoria: vive en Mongo. Por eso primero se lee el "
+              "documento con find_one.",
+     "tema": "Persistencia"},
+    {"pedido": "A2", "funcion": "Aviso.restaurar", "contiene": "_CLASE_DE_ESTADO[estado]()",
+     "titulo": "El texto vuelve a ser un estado",
+     "texto": "En Mongo el estado es el texto «pendiente». Con el diccionario _CLASE_DE_ESTADO vuelve a ser un "
+              "objeto _Pendiente, sin un solo if (factory simple).",
+     "tema": "State · factory simple"},
+    {"pedido": "A2", "funcion": "Aviso.restaurar", "contiene": "aviso = cls(",
+     "titulo": "Se reconstruye con el constructor",
+     "texto": "restaurar() llama al constructor normal (valida los datos de nuevo) y después le pone el estado, "
+              "las notas y el historial guardados.",
+     "tema": "Validar al construir"},
+    {"pedido": "A4", "funcion": "Aviso.restaurar", "contiene": "_CLASE_DE_ESTADO[estado]()",
+     "titulo": "Ahora vuelve como _Aceptado",
+     "texto": "El documento dice «aceptado»: el objeto que se arma tiene el estado _Aceptado. Por eso, cuando "
+              "se le pida aceptar, va a rechazar.",
+     "tema": "State"},
     # ── S0: arranque ──
     {"pedido": "S0", "funcion": "crear_aplicacion", "contiene": "FastAPI(", "titulo": "Nace la aplicación",
      "texto": "uvicorn importa app/main.py y se ejecuta su última línea: app = crear_aplicacion(). Acá se crea el "
