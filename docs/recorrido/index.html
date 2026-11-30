@@ -104,6 +104,11 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;min-height:0}
 .nota .tema{display:inline-block;font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--marca)}
 .paso{border-radius:10px;padding:10px 12px;background:var(--panel);font-size:14px}
 .paso .que{font:600 17px/1.2 var(--titulo)}
+.paso .explica{margin:6px 0 0;font-size:14px;line-height:1.4}
+.paso .capa-nueva{margin:0 0 6px;padding:6px 8px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:13.5px;line-height:1.35}
+.paso dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0;font-size:13.5px;line-height:1.35}
+.paso dt{font-weight:600}.paso dd{margin:0}
+.encadenan{margin:0 0 12px;padding:8px 10px;border-left:4px solid var(--aqui);background:var(--aqui-suave);font-size:14px;line-height:1.4}
 .paso code{font:13px var(--mono);overflow-wrap:anywhere}
 .paso.mal{background:color-mix(in srgb,var(--errores) 14%,var(--bg));border-left:4px solid var(--errores)}
 .vars{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:2px 10px;font:12.5px var(--mono)}
@@ -202,7 +207,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:10</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:30</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -210,6 +215,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <section class="col guion">
       <h2 id="etapa-titulo"></h2>
       <p class="idea" id="etapa-idea"></p>
+      <p class="encadenan" id="encadenan" hidden></p>
       <ul class="pedidos" id="pedidos"></ul>
       <ul class="items" id="items"></ul>
       <div class="decis" id="bloque-decis"><h3>Qué decís</h3><ul id="decis"></ul></div>
@@ -240,7 +246,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     <div><div class="contador" id="contador"></div></div>
   </footer>
 </div>
-<script src="datos.js?v=c6f3ed18"></script>
+<script src="datos.js?v=4a803f0c"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -253,6 +259,8 @@ const ESTACIONES = [
   ["repositorio", "Repositorio", "objeto ⇄ documento"],
   ["mongo", "MongoDB", "colecciones"],
 ];
+const NOMBRE_CAPA = {cliente:"Cliente HTTP", seguridad:"Seguridad", router:"Router", dto:"DTO", app:"Dependencias",
+  servicio:"Servicio", dominio:"Dominio", repositorio:"Repositorio", esquema:"Esquema", mongo:"MongoDB", errores:"Manejador de errores"};
 const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"router",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
@@ -349,22 +357,43 @@ function textoDeSentencia(paso) {
   return R.codigo[paso.archivo].slice(desde - 1, hasta).map(s => s.trim()).join(" ");
 }
 
+const METODO_HTTP = {POST: "crea algo nuevo o pide una acción.", GET: "consulta; no cambia nada.",
+  PUT: "reemplaza o cambia algo que ya existe.", DELETE: "quita algo."};
+const CODIGO_HTTP = {200: "OK: la operación se hizo.", 201: "Creado: se creó algo nuevo.",
+  403: "Prohibido: el usuario existe y está autenticado, pero esto no le corresponde.",
+  409: "Conflicto: el pedido choca con el estado actual de los datos.",
+  422: "Dato inválido: los datos violan una regla."};
+/* «el método registrar() de la clase Router», «la función hay_texto()» */
+function nombreLlamada(funcion) {
+  const partes = funcion.replace(".<locals>.", " → ").split(".");
+  if (partes.length === 2) return partes[1] === "__init__" ? `el constructor de ${partes[0]}` : `${partes[1]}() de ${partes[0]}`;
+  return `${partes[0]}()`;
+}
+function explicacion(funcion) { const t = R.descripcion[funcion]; return t ? `<p class="explica">${esc(t)}</p>` : ""; }
+
 function describir(paso, p) {
   switch (paso.tipo) {
-    case "pedido": return {que:`Llega el pedido HTTP`, html:`<code>${esc(p.metodo)} ${esc(p.ruta)}</code><br>Authorization: Bearer … (token de <b>${esc(p.usuario)}</b>)` +
+    case "pedido": return {que:`Llega el pedido HTTP`, html:`<p class="explica">${esc(p.intencion)}</p><dl>
+      <dt>Método</dt><dd><code>${esc(p.metodo)}</code>: ${esc(METODO_HTTP[p.metodo] || "")}</dd>
+      <dt>Ruta</dt><dd><code>${esc(p.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</code>: qué recurso. Los ids van en la ruta.</dd>
+      <dt>Encabezado</dt><dd><code>Authorization: Bearer …</code>: el token JWT que Keycloak le dio a <b>${esc(p.usuario)}</b>. Dice quién es y su perfil; nunca se manda el usuario en el JSON.</dd>
+      <dt>Cuerpo</dt><dd>${p.cuerpo ? "JSON con los datos. FastAPI lo valida con el DTO de Pydantic antes de llamar al router: si falta un campo o un valor no está en el catálogo, 422 sin tocar el dominio." : "Sin cuerpo: todo lo necesario está en la ruta y en el token."}</dd>
+      <dt>Resultado</dt><dd><b>${p.codigo}</b> ${esc(CODIGO_HTTP[p.codigo] || "")}</dd></dl>` +
       (p.cuerpo ? `<pre class="json">${esc(JSON.stringify(p.cuerpo, null, 2))}</pre>` : "")};
-    case "respuesta": return {que:`Respuesta ${p.codigo}`, mal:p.codigo >= 400, html:`<pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
+    case "respuesta": return {que:`Respuesta ${p.codigo}`, mal:p.codigo >= 400, html:`<p class="explica">${p.codigo >= 400
+      ? "Un manejador de errores (errores_http.py) convirtió la excepción del dominio en este JSON. No se guardó nada."
+      : "El router convirtió el resultado del dominio en JSON con su DTO, y FastAPI lo devuelve al cliente."} ${esc(CODIGO_HTTP[p.codigo] || "")}</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
     case "entra": {
       const argumentos = Object.entries(paso.valores).filter(([k]) => k !== "self");
-      return {que:`Entra a ${paso.funcion}`, html:argumentos.length ? "con " + argumentos.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(", ") : ""};
+      return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, html:explicacion(paso.funcion) + (argumentos.length ? "<br>Recibe " + argumentos.map(([k, v]) => `<code>${esc(k)}=${esc(v)}</code>`).join(", ") : "")};
     }
-    case "sale": return {que:`${paso.funcion} devuelve`, html:`<code>${esc(paso.valor)}</code>`};
-    case "linea": return {que:"Ejecuta", html:`<code>${esc(textoDeSentencia(paso))}</code>`};
+    case "sale": return {que:`Termina ${nombreLlamada(paso.funcion)}`, html:`Devuelve <code>${esc(paso.valor)}</code> a quien lo llamó${paso.pila && paso.pila.length ? ` (<code>${esc(paso.pila[paso.pila.length - 1])}</code>)` : ""}.`};
+    case "linea": return {que:`Ejecuta una línea de ${nombreLlamada(paso.funcion)}`, html:`<code>${esc(textoDeSentencia(paso))}</code>`};
     case "excepcion": return {que:`Lanza ${paso.error}`, mal:true, html:`${esc(paso.mensaje)}<br><small>en ${esc(paso.funcion)}: sube a quien la llamó</small>`};
-    case "resumen": return {que:`Llama a ${paso.funcion}`, mal:!!paso.error, html:`devuelve <code>${esc(paso.error ? "lanza " + paso.error.error : paso.valor)}</code>` +
+    case "resumen": return {que:`Se llama a ${nombreLlamada(paso.funcion)}`, mal:!!paso.error, html:explicacion(paso.funcion) + `<br>Devuelve <code>${esc(paso.error ? "lanza " + paso.error.error : paso.valor)}</code>` +
       (paso.base.length ? `<br>en la base: ${paso.base.map(b => `<code>${esc(b.operacion)} ${esc(b.coleccion)}</code>`).join(" ")}` : "")};
-    case "grupo": return {que:"Llamadas auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)} → ${esc(l.valor)}</code>`).join("<br>")};
-    case "base": return {que:`MongoDB: ${paso.operacion}`, html:""};
+    case "grupo": return {que:"Se llaman funciones auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)}</code> → <code>${esc(l.valor)}</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
+    case "base": return {que:`MongoDB: ${paso.operacion}`, html:`<p class="explica">El repositorio ejecuta esta operación sobre la base. Es el único punto donde el pedido toca MongoDB.</p>`};
   }
   return {que:paso.tipo, html:""};
 }
@@ -388,6 +417,7 @@ function renderReproductor() {
   // pedidos
   $("etapa-titulo").textContent = e.titulo;
   $("etapa-idea").textContent = e.idea;
+  $("encadenan").hidden = !e.encadenan; $("encadenan").textContent = e.encadenan || "";
   $("pedidos").innerHTML = e.pedidos.map(k => { const q = pedidoPorClave[k];
     return `<li><button data-pedido="${esc(k)}" aria-current="${k === clave}"><span class="clave">${esc(k)}</span><span class="tit">${esc(q.titulo)}</span>
       <span class="cod ${q.codigo >= 400 ? "c4" : ""}">${q.codigo}</span><span class="ruta-http">${esc(q.metodo)} ${esc(q.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</span></button></li>`; }).join("");
@@ -428,7 +458,10 @@ function renderReproductor() {
 
   // paso, nota, variables
   const d = describir(paso, p);
-  $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}"><div class="que">${esc(d.que)}</div>${d.html}</div>`;
+  const pasoAnterior = lista[indice - 1];
+  const cambioDeCapa = pasoAnterior && paso.capa && pasoAnterior.capa !== paso.capa && R.entrada_a_capa[paso.capa]
+    ? `<p class="capa-nueva"><b>${esc(NOMBRE_CAPA[pasoAnterior.capa] || pasoAnterior.capa)} → ${esc(NOMBRE_CAPA[paso.capa] || paso.capa)}.</b> ${esc(R.entrada_a_capa[paso.capa])}</p>` : "";
+  $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}">${cambioDeCapa}<div class="que">${esc(d.que)}</div>${d.html}</div>`;
   if (paso.nota) $("nota").innerHTML = `<div class="nota"><h4>${esc(paso.nota.titulo)}</h4><p>${esc(paso.nota.texto)}</p><span class="tema">${esc(paso.nota.tema)}</span></div>`;
   else $("nota").innerHTML = "";
   const valores = paso.valores || {};

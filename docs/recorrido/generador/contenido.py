@@ -821,7 +821,7 @@ LINEAS = {
         ("class VehiculoRescate(Vehiculo):", "VehiculoRescate hereda de Vehiculo."),
         ("class VehiculoRescate >> pass", "Redefine verificar_rescate() con pass: no lanza, entonces SÍ sirve para rescatar. Los otros dos métodos los hereda de la base y siguen rechazando."),
         ("class Ambulancia(Vehiculo):", "Ambulancia hereda de Vehiculo."),
-        ("class Ambulancia >> pass", "Redefine verificar_asistencia() con pass: sirve para asistencia sanitaria. NO redefine verificar_rescate(): si se la manda a un rescate, se ejecuta el de la base y lanza (recorrido C2, 422)."),
+        ("class Ambulancia >> pass", "Redefine verificar_asistencia() con pass: sirve para asistencia sanitaria. NO redefine verificar_rescate(): si se la manda a un rescate, se ejecuta el de la base y lanza (recorrido C2, 409)."),
     ],
     "relaciones-r-historial": [
         ("self._registros = [primer_registro]", "Atributo privado _registros: una lista que nace con el primer registro (1..*). Solo crece: la propiedad registros devuelve una tupla, que no se puede modificar."),

@@ -14,6 +14,7 @@ from contenido import (ABSTRACTAS, ARISTAS, ARQUITECTURA, CAJAS, CLASES, ETAPAS,
                        EXPLICACION_DE_PRUEBA, FLUJO, GUION, LINEAS, METODOS, NOTAS, RELACIONES)
 
 from caminos import CAMINOS  # noqa: E402
+from explicaciones import DESCRIPCION, ENCADENAN, ENTRADA_A_CAPA, INTENCION  # noqa: E402
 from consulta import CONSULTA_APP, CONSULTA_DOMINIO, LINEAS_CONSULTA  # noqa: E402
 
 LINEAS.update(LINEAS_CONSULTA)
@@ -272,7 +273,11 @@ for origen in ("sistema/kc-roles.webp", "docs/docs-rutas.webp", "docs/docs-autho
     shutil.copy(RAIZ / "docs/img" / origen, destino_imagenes / origen.split("/")[-1])
 
 diagrama = {"cajas": CAJAS, "abstractas": ABSTRACTAS, "aristas": ARISTAS}
-salida = {"etapas": todas, "pedidos": datos["pedidos"], "codigo": codigo, "flujo": FLUJO, "diagrama": diagrama}
+for etapa in ETAPAS:
+    etapa["encadenan"] = ENCADENAN[etapa["id"]]
+for pedido in datos["pedidos"]:
+    pedido["intencion"] = INTENCION[pedido["clave"]]
+salida = {"descripcion": DESCRIPCION, "entrada_a_capa": ENTRADA_A_CAPA, "etapas": todas, "pedidos": datos["pedidos"], "codigo": codigo, "flujo": FLUJO, "diagrama": diagrama}
 destino = RAIZ / "docs/recorrido/datos.js"
 destino.parent.mkdir(parents=True, exist_ok=True)
 destino.write_text("window.RECORRIDO = " + json.dumps(salida, ensure_ascii=False) + ";\n")
