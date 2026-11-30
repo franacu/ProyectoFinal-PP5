@@ -188,7 +188,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 29/11 23:30</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 00:30</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -227,7 +227,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
       <div class="teclas"><kbd>←</kbd><kbd>→</kbd> paso · <kbd>⇧→</kbd> cambio de capa · <kbd>↓</kbd> punto clave · <kbd>espacio</kbd> reproducir · clic en una estación: ir a esa capa</div></div>
   </footer>
 </div>
-<script src="datos.js?v=3ad531c7"></script>
+<script src="datos.js?v=10684570"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -572,8 +572,17 @@ function renderFichas() {
   if (it.archivo && it.imagenes) html += it.imagenes.map(src => `<figure><img src="${esc(src)}" alt=""></figure>`).join("");
   if (it.recorrido) html += `<button class="ir" data-ir="${esc(it.recorrido)}">Verlo ejecutarse: ${esc(it.recorrido)} →</button>`;
   $("ficha").innerHTML = html;
+  const panel = $("ficha").parentElement;
   const elegida = $("ficha").querySelector(".lineas button[aria-current=true]");
-  if (elegida) elegida.scrollIntoView({block: "nearest"});
+  if (elegida) {
+    // la explicación elegida queda a la vista, sin tapar el título de la sección
+    const arriba = elegida.offsetTop - panel.offsetTop - 80;
+    if (elegida.offsetTop - panel.offsetTop < panel.scrollTop || elegida.offsetTop - panel.offsetTop + elegida.offsetHeight > panel.scrollTop + panel.clientHeight)
+      panel.scrollTop = Math.max(0, arriba);
+  } else {
+    // ficha recién abierta (o sin línea elegida): arriba de todo, con la descripción inicial
+    panel.scrollTop = 0;
+  }
 
   // pie
   $("tiempo").innerHTML = e.items.map((x, i) => `<i data-item="${i}" title="${esc(x.titulo)}" style="--c:var(--${x.estacion || e.estacion || "dominio"})" class="${i < item ? "hecho" : ""} ${i === item ? "aqui" : ""}"></i>`).join("");
@@ -613,7 +622,7 @@ function siguienteNota(direccion) {
   const lista = pasosDe(clave);
   for (let i = indice + direccion; i >= 0 && i < lista.length; i += direccion) if (lista[i].nota || lista[i].tipo === "respuesta") return irA(i);
 }
-function elegirPedido(k) { clave = k; indice = 0; render(); }
+function elegirPedido(k) { clave = k; indice = 0; render(); $("ficha").parentElement.scrollTop = 0; }
 
 /* Clic en una estación de la ruta: en un pedido, salta al próximo paso que corre en esa capa
    (si no hay más adelante, al primero); en una etapa de fichas, al próximo ítem de esa capa. */
