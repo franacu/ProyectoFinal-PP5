@@ -166,38 +166,39 @@ DESCRIPCION = {
     "_Finalizada.es_exitosa": "Finalizada y con resultado satisfactorio: es exitosa.",
 }
 
-# Al pasar a otra capa: por qué se llega ahí.
+# Al pasar a otra capa: el relato de por dónde va el dato.
 ENTRADA_A_CAPA = {
-    "app": "Todavía no se ejecuta el router. FastAPI mira qué parámetros pide su método y los prepara primero: son condiciones previas; si una falla, el router no se ejecuta.",
-    "seguridad": "Sigue siendo una condición previa: antes de entrar al router se controla el permiso.",
-    "router": "Pasó la seguridad. FastAPI llama al método del router que atiende esta ruta, con el JSON ya validado por Pydantic.",
-    "dto": "Conversión entre el JSON (DTO de Pydantic) y los objetos del dominio.",
-    "servicio": "El router le delega el caso de uso al servicio.",
-    "dominio": "El servicio le pide la operación al dominio, donde están las reglas de negocio.",
-    "repositorio": "El dominio aceptó: el servicio guarda con el repositorio, que habla con MongoDB.",
-    "esquema": "El esquema traduce el objeto del dominio a documento de Mongo.",
-    "errores": "El dominio lanzó una excepción. Nadie la atrapó en el camino, así que FastAPI busca su manejador y arma la respuesta de error.",
+    "app": "El pedido llegó al backend, pero todavía no entramos al router: antes, FastAPI levanta lo que el router va a necesitar.",
+    "seguridad": "Ya tenemos el servicio y sabemos quién es. Falta ver si tiene permiso para esta ruta.",
+    "router": "Pasamos los controles: ahora sí entramos al router, el método que atiende esta ruta. El JSON ya llega validado.",
+    "dto": "Hacemos una parada para convertir: del JSON (DTO) pasamos a objetos del dominio, o al revés.",
+    "servicio": "El router no decide nada: le pasa el trabajo al servicio, que organiza el caso de uso.",
+    "dominio": "El servicio le pide la operación al dominio. Acá están las reglas: es el corazón del sistema.",
+    "repositorio": "El dominio aceptó el cambio: ahora hay que guardarlo. Vamos al repositorio, que habla con MongoDB.",
+    "esquema": "Antes de guardar, el esquema traduce el objeto a un documento de Mongo.",
+    "errores": "Algo no cumplió una regla: el dominio lanzó una excepción. Nadie la atrapa en el camino, así que FastAPI la lleva a su manejador, que arma la respuesta de error.",
 }
 
 # Condiciones previas: lo que FastAPI resuelve ANTES de ejecutar el método del router.
 # {usuario} y {perfil} se completan con los datos del pedido.
 CONDICION = {
-    "usuario_actual": ["¿Quién hace el pedido?",
-        "Es como el login. {usuario} ya inició sesión en Keycloak y recibió un token. usuario_actual() lee ese "
-        "token del encabezado Authorization, le pregunta a Keycloak si es auténtico y no venció, y arma el objeto "
-        "Usuario(id='{usuario}', perfil={perfil}). Sin token o con token falso: 401 y no se sigue."],
-    "servicio_de_avisos": ["¿Con qué servicio se trabaja?",
-        "El método del router tiene un parámetro servicio de tipo ServicioAvisos. Ese objeto se creó UNA vez al "
-        "arrancar la aplicación, ya conectado a MongoDB y al reloj; servicio_de_avisos() lo busca y se lo pasa. "
-        "ServicioAvisos es la clase con los casos de uso de avisos: registrar, agregar nota, descartar y aceptar."],
-    "servicio_de_emergencias": ["¿Con qué servicio se trabaja?",
-        "El método del router tiene un parámetro servicio de tipo ServicioEmergencias, creado una vez al arrancar; "
-        "servicio_de_emergencias() se lo pasa. Es la clase con los casos de uso de emergencias y misiones: crear, "
-        "asignar, iniciar, registrar novedades, finalizar y cerrar."],
-    "servicio_de_recursos": ["¿Con qué servicio se trabaja?",
-        "El método del router tiene un parámetro servicio de tipo ServicioRecursos, creado una vez al arrancar; "
-        "servicio_de_recursos() se lo pasa. Es la clase con los casos de uso de bases y unidades."],
-    "requiere.<locals>.verificar": ["¿Tiene permiso para esta ruta?",
-        "Cada ruta declara qué perfiles la pueden usar con requiere(...). Acá se compara el perfil del Usuario "
-        "({perfil}) con los permitidos. Si no está, 403 y el método del router nunca se ejecuta."],
+    "servicio_de_avisos": ["Levantamos el servicio",
+        "Se llama a servicio_de_avisos(), que busca el ServicioAvisos que se creó cuando arrancó la aplicación, "
+        "ya conectado a MongoDB y al reloj. Ese servicio se encarga de los casos de uso de los avisos: registrar, "
+        "agregar notas, descartar y aceptar. Más adelante el router le va a pasar el trabajo a él."],
+    "servicio_de_emergencias": ["Levantamos el servicio",
+        "Se llama a servicio_de_emergencias(), que busca el ServicioEmergencias creado al arrancar. Ese servicio se "
+        "encarga de los casos de uso de emergencias y misiones: crear, asignar, iniciar, registrar novedades, "
+        "finalizar y cerrar. Más adelante el router le va a pasar el trabajo a él."],
+    "servicio_de_recursos": ["Levantamos el servicio",
+        "Se llama a servicio_de_recursos(), que busca el ServicioRecursos creado al arrancar. Ese servicio se encarga "
+        "de las bases y las unidades: su personal, vehículo, equipo y condición. Más adelante el router le va a "
+        "pasar el trabajo a él."],
+    "usuario_actual": ["Averiguamos quién manda el pedido",
+        "Se llama a usuario_actual(), que toma el token del encabezado y le pregunta a Keycloak si es auténtico y "
+        "sigue vigente. Es como el login: si está todo bien, nos queda el objeto Usuario(id='{usuario}', "
+        "perfil={perfil}). Si no hay token o es falso, la historia termina acá con un 401."],
+    "requiere.<locals>.verificar": ["Revisamos si tiene permiso",
+        "Se llama a verificar(), que compara su perfil ({perfil}) con los perfiles que permite esta ruta. Si no "
+        "coincide, termina con un 403 y nunca llegamos al router."],
 }
