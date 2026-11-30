@@ -259,6 +259,41 @@ class Sesion:
         return datos
 
 
+def grabar_arranque(sesion: Sesion):
+    """S0: lo que pasa al arrancar el servidor (uvicorn app.main:app), antes del primer pedido.
+
+    Se usa el camino de producción: crear_aplicacion() sin repositorios, así lifespan se conecta
+    a Mongo. El MongoClient de app/internal/database.py se reemplaza por el mongomock de la sesión.
+    """
+    import app.internal.database as database
+    cliente_mongo = sesion.base.client
+    database.MongoClient = lambda *argumentos, **opciones: cliente_mongo
+    antes = sesion.colecciones()
+    GRABADOR.eventos = []
+    GRABADOR.activo = True
+    sys.settrace(GRABADOR.rastrear)
+    threading.settrace(GRABADOR.rastrear)
+    try:
+        aplicacion = crear_aplicacion()
+        cliente = TestClient(aplicacion)
+        cliente.__enter__()                            # acá corre lifespan: el arranque
+    finally:
+        GRABADOR.activo = False
+        sys.settrace(None)
+        threading.settrace(None)
+    estado = {}
+    for nombre in ("servicio_avisos", "servicio_emergencias", "servicio_recursos"):
+        estado[f"app.state.{nombre}"] = mostrar(getattr(aplicacion.state, nombre))
+    cliente.__exit__(None, None, None)
+    sesion.pedidos.append({
+        "clave": "S0", "titulo": "Arranca el servidor: se crean los servicios", "usuario": None,
+        "metodo": "ARRANQUE", "ruta": "uvicorn app.main:app", "cuerpo": None, "codigo": None,
+        "respuesta": estado, "arranque": True,
+        "eventos": GRABADOR.eventos, "antes": antes, "despues": sesion.colecciones(),
+    })
+    print(f"S0   arranque ({len(GRABADOR.eventos)} eventos)")
+
+
 def guion(sesion: Sesion):
     """Los pedidos del recorrido, en el orden de la exposición."""
     p = sesion.pedir
@@ -304,6 +339,7 @@ def guion(sesion: Sesion):
 
 if __name__ == "__main__":
     sesion = Sesion()
+    grabar_arranque(sesion)
     guion(sesion)
     SALIDA.mkdir(exist_ok=True)
     salida = SALIDA / "ejecucion.json"

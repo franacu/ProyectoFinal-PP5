@@ -14,6 +14,12 @@ RAIZ = Path(__file__).resolve().parents[3]   # la raíz del repositorio
 SALIDA = Path(__file__).resolve().parent / "salida"
 
 EXPANDIR = {
+    # arranque del servidor (S0)
+    "crear_aplicacion", "crear_aplicacion.<locals>.lifespan", "crear_aplicacion.<locals>._instalar_servicios",
+    "ConexionMongo.conectar", "Repositorios.__init__", "Router.__init__", "RouterEmergencias.__init__",
+    "RepositorioAvisosMongo.__init__", "RepositorioEmergenciasMongo.__init__", "RepositorioFlotaMongo.__init__",
+    "ServicioAvisos.__init__", "ServicioEmergencias.__init__", "ServicioRecursos.__init__",
+    "registrar_manejadores",
     # seguridad
     "requiere.<locals>.verificar",
     # router

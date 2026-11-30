@@ -8,9 +8,16 @@ Cada nota se engancha al PRIMER paso del pedido que cumple:
 
 ETAPAS = [
     {
+        "id": "arranque",
+        "titulo": "El servidor arranca",
+        "minutos": 2,
+        "idea": "Antes del primer pedido: se arma la aplicación, se conecta a MongoDB y se crean los servicios.",
+        "pedidos": ["S0"],
+    },
+    {
         "id": "aviso",
         "titulo": "De aviso a emergencia",
-        "minutos": 7,
+        "minutos": 6,
         "idea": "Seguimos un incendio real desde que llega el JSON hasta que queda guardado en Mongo.",
         "pedidos": ["A1", "A2", "A3", "A4"],
     },
@@ -24,7 +31,7 @@ ETAPAS = [
     {
         "id": "asignacion",
         "titulo": "El operador asigna la unidad",
-        "minutos": 9,
+        "minutos": 8,
         "idea": "Tres intentos reales: dos rechazos y una reserva. Después, la unidad comprometida no se toca.",
         "pedidos": ["C0", "C1", "C2", "C3", "C4"],
     },
@@ -38,6 +45,10 @@ ETAPAS = [
 ]
 
 GUION = {
+    "S0": ["Todavía no hay pedidos: se ejecuta uvicorn app.main:app.",
+           "Se arma la aplicación: rutas y manejadores de errores.",
+           "lifespan conecta a Mongo y crea los tres servicios, UNA vez.",
+           "Quedan en app.state: de ahí los saca cada pedido."],
     "A1": ["Entra un POST con el token de Keycloak del hospital.",
            "Antes del router corre la seguridad: token válido y perfil reportante.",
            "El aviso nace pendiente y se guarda en la colección avisos."],
@@ -75,6 +86,44 @@ GUION = {
 }
 
 NOTAS = [
+    # ── S0: arranque ──
+    {"pedido": "S0", "funcion": "crear_aplicacion", "contiene": "FastAPI(", "titulo": "Nace la aplicación",
+     "texto": "uvicorn importa app/main.py y se ejecuta su última línea: app = crear_aplicacion(). Acá se crea el "
+              "objeto FastAPI. Todavía no hay base de datos ni servicios.",
+     "tema": "Arquitectura en capas"},
+    {"pedido": "S0", "funcion": "Router.__init__", "contiene": "self.registrar", "titulo": "Cada ruta, a su método",
+     "texto": "add_api_route une POST /avisos con el método registrar() de este router. Por eso, cuando llegue A1, "
+              "FastAPI ya sabe a qué método llamar.",
+     "tema": "Router (FastAPI)"},
+    {"pedido": "S0", "funcion": "registrar_manejadores", "contiene": "ErrorDeDominio",
+     "titulo": "Los errores, también al arrancar",
+     "texto": "Se registra qué función responde cada excepción del dominio: 422 por defecto; 404, 403 y 409 para "
+              "las más específicas. Durante los pedidos nadie hace try/except.",
+     "tema": "Manejo de errores"},
+    {"pedido": "S0", "funcion": "crear_aplicacion.<locals>.lifespan", "contiene": "conexion.conectar",
+     "titulo": "lifespan: lo que corre UNA vez",
+     "texto": "Antes de aceptar el primer pedido, FastAPI ejecuta lifespan(). Recién acá se conecta a MongoDB.",
+     "tema": "Ciclo de vida de la aplicación"},
+    {"pedido": "S0", "funcion": "ConexionMongo.conectar", "contiene": "ping",
+     "titulo": "¿Mongo responde?",
+     "texto": "ping comprueba que la base esté en línea. Si no responde, el servidor no arranca: mejor fallar acá "
+              "que en el primer pedido.",
+     "tema": "Persistencia"},
+    {"pedido": "S0", "funcion": "crear_aplicacion.<locals>._instalar_servicios", "contiene": "servicio_avisos",
+     "titulo": "Acá nace app.state.servicio_avisos",
+     "texto": "Se crea el ServicioAvisos con sus repositorios y el reloj, y se guarda en app.state. Es el mismo "
+              "objeto que después devuelve servicio_de_avisos() en cada pedido.",
+     "tema": "Inyección de dependencias"},
+    {"pedido": "S0", "funcion": "ServicioAvisos.__init__", "contiene": "self._avisos",
+     "titulo": "El servicio recibe sus herramientas",
+     "texto": "Inyección por constructor: el servicio recibe el repositorio, pero no sabe si es de Mongo o en "
+              "memoria (así lo prueban los tests).",
+     "tema": "Inyección de dependencias"},
+    {"pedido": "S0", "funcion": "crear_aplicacion.<locals>.lifespan", "contiene": "yield",
+     "titulo": "Servidor listo",
+     "texto": "En el yield el servidor queda esperando pedidos. Al apagarlo, sigue después del yield y cierra la "
+              "conexión a Mongo.",
+     "tema": "Ciclo de vida de la aplicación"},
     # ── A1 ──
     {"pedido": "A1", "funcion": "usuario_actual", "titulo": "La seguridad corre antes que el router",
      "texto": "FastAPI resuelve primero las dependencias (Depends). usuario_actual verifica la firma del "

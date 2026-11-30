@@ -206,7 +206,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 08:15</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 08:45</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -243,7 +243,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=52e1a53a"></script>
+<script src="datos.js?v=76970c6a"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -261,7 +261,7 @@ const NOMBRE_CAPA = {cliente:"Cliente HTTP", seguridad:"Seguridad", router:"Rout
 const ESTACION_DE_CAPA = {cliente:"cliente", seguridad:"seguridad", router:"router", dto:"router", app:"seguridad",
   servicio:"servicio", dominio:"dominio", repositorio:"repositorio", esquema:"repositorio", mongo:"mongo", errores:"router"};
 const CORTO = {clases:"Clases", relaciones:"Relaciones", aviso:"Aviso", mision:"Misión",
-  asignacion:"Asignación", ejecucion:"Ejecución", arquitectura:"Arquitectura", cierre:"19 PV",
+  asignacion:"Asignación", ejecucion:"Ejecución", arranque:"Arranque", arquitectura:"Arquitectura", cierre:"19 PV",
   interacciones:"Interacciones"};
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
@@ -393,13 +393,17 @@ function htmlCondicion(funcion, numero, p, valor) {
 
 function describir(paso, p) {
   switch (paso.tipo) {
-    case "pedido": return {que:"Empieza el recorrido", html:`<p class="explica">${esc(p.intencion)} ${p.cuerpo
+    case "pedido": if (p.arranque) return {que:"Arranca el servidor", html:`<p class="explica">${esc(p.intencion)}</p>
+      <p class="explica">uvicorn importa <code>app/main.py</code>, y al importarlo se ejecuta su última línea: <code>app = crear_aplicacion()</code>. Ahí se arma la aplicación: sus rutas y sus manejadores de errores.</p>
+      <p class="explica">Después, antes de aceptar el primer pedido, FastAPI ejecuta <code>lifespan()</code>: se conecta a MongoDB y se crean los tres servicios, que quedan guardados en <code>app.state</code>. Todo esto pasa UNA sola vez.</p>`};
+      return {que:"Empieza el recorrido", html:`<p class="explica">${esc(p.intencion)} ${p.cuerpo
         ? `Para eso arma un JSON con los datos (abajo) y lo manda con <code>${esc(p.metodo)}</code> a <code>${esc(rutaCorta(p))}</code>: ${esc(p.metodo)} porque ${esc(METODO_HTTP[p.metodo] || "")}`
         : `No lleva JSON: todo lo que necesita va en la ruta. Lo manda con <code>${esc(p.metodo)}</code> a <code>${esc(rutaCorta(p))}</code>: ${esc(p.metodo)} porque ${esc(METODO_HTTP[p.metodo] || "")}`}</p>
       <p class="explica">En el encabezado viaja el token que Keycloak le dio a ${esc(QUIEN[p.usuario] || p.usuario)}: así el backend sabe quién es sin que lo diga el JSON.${p.cuerpo ? " Antes de llegar a nuestro código, FastAPI controla que el JSON tenga la forma correcta (el DTO de Pydantic); si no la tiene, corta con 422." : ""}</p>
       <p class="explica">Al final vamos a ver que vuelve un <b>${p.codigo}</b>: ${esc(CODIGO_HTTP[p.codigo] || "")}</p>` +
       (p.cuerpo ? `<pre class="json">${esc(JSON.stringify(p.cuerpo, null, 2))}</pre>` : "")};
-    case "respuesta": return {que:`Fin del recorrido: vuelve un ${p.codigo}`, mal:p.codigo >= 400, html:`<p class="explica">${p.codigo >= 400
+    case "respuesta": if (p.arranque) return {que:"El servidor quedó listo", html:`<p class="explica">Ya existen los tres servicios en <code>app.state</code>. Cada pedido que llegue va a usar estos mismos objetos: <code>servicio_de_avisos()</code> solo los saca de acá.</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2))}</pre>`};
+      return {que:`Fin del recorrido: vuelve un ${p.codigo}`, mal:p.codigo >= 400, html:`<p class="explica">${p.codigo >= 400
       ? `El manejador de errores convirtió la excepción en este JSON y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}. Como la regla falló antes de guardar, en la base no cambió nada.`
       : `Volvemos hacia afuera: el router convierte el resultado en JSON con su DTO y FastAPI se lo devuelve a ${esc(QUIEN[p.usuario] || p.usuario)}.`} ${esc(CODIGO_HTTP[p.codigo] || "")}</p><pre class="json">${esc(JSON.stringify(p.respuesta, null, 2)).slice(0, 2400)}</pre>`};
     case "entra": {
@@ -445,15 +449,18 @@ function renderReproductor() {
   $("encadenan").innerHTML = (e.encadenan || []).map(([k, t]) => `<li class="${k === clave ? "aqui" : ""}"><b>${esc(k)}</b> ${esc(t)}</li>`).join("");
   $("pedidos").innerHTML = e.pedidos.map(k => { const q = pedidoPorClave[k];
     return `<li><button data-pedido="${esc(k)}" aria-current="${k === clave}"><span class="clave">${esc(k)}</span><span class="tit">${esc(q.titulo)}</span>
-      <span class="cod ${q.codigo >= 400 ? "c4" : ""}">${q.codigo}</span><span class="ruta-http">${esc(q.metodo)} ${esc(q.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</span></button></li>`; }).join("");
+      <span class="cod ${q.codigo >= 400 ? "c4" : ""}">${q.codigo ?? "listo"}</span><span class="ruta-http">${q.arranque ? "" : esc(q.metodo) + " "}${esc(q.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"))}</span></button></li>`; }).join("");
   $("decis").innerHTML = p.guion.map(t => `<li>${esc(t)}</li>`).join("");
 
   // ruta: estación activa y las ya recorridas
-  const activa = paso.tipo === "resumen" && paso.base.length ? "repositorio" : ESTACION_DE_CAPA[paso.capa] || "router";
+  /* en el arranque, main.py no es ninguna capa del pedido; conectar() es la estación MongoDB */
+  const estacionDe = x => p.arranque && x.capa === "app" ? (x.archivo && x.archivo.endsWith("database.py") ? "mongo" : null)
+    : p.arranque && x.capa === "cliente" ? null : ESTACION_DE_CAPA[x.capa];
+  const activa = paso.tipo === "resumen" && paso.base.length ? "repositorio" : estacionDe(paso) === undefined ? "router" : estacionDe(paso);
   const recorridas = new Set();
-  for (let i = 0; i <= indice; i++) recorridas.add(ESTACION_DE_CAPA[lista[i].capa]);
+  for (let i = 0; i <= indice; i++) recorridas.add(estacionDe(lista[i]));
   const hayError = paso.tipo === "excepcion" || (paso.tipo === "respuesta" && p.codigo >= 400);
-  const presentes = new Set(lista.map(x => ESTACION_DE_CAPA[x.capa]));
+  const presentes = new Set(lista.map(estacionDe));
   $("ruta").innerHTML = ESTACIONES.map(([id, nombre, sub]) => `<button class="estacion ${id === activa ? "activa" : ""} ${recorridas.has(id) ? "recorrida" : ""} ${hayError && id === activa ? "error" : ""}" data-estacion="${id}" ${presentes.has(id) ? "" : "disabled"} title="Ir al próximo paso en ${nombre}" style="--c:var(--${id})"><i></i><b>${nombre}</b><span>${sub}</span></button>`).join("");
 
   // código
@@ -476,7 +483,8 @@ function renderReproductor() {
     }
   } else if (paso.tipo === "pedido" || paso.tipo === "respuesta") {
     archivoMostrado = null;
-    $("codigo").innerHTML = `<div class="fichas">${paso.tipo === "pedido" ? "El pedido todavía no entró al backend." : "El pedido terminó. La respuesta vuelve al cliente."}</div>`;
+    $("codigo").innerHTML = `<div class="fichas">${p.arranque ? (paso.tipo === "pedido" ? "Se ejecuta: uvicorn app.main:app" : "El servidor quedó escuchando pedidos.")
+      : paso.tipo === "pedido" ? "El pedido todavía no entró al backend." : "El pedido terminó. La respuesta vuelve al cliente."}</div>`;
     $("archivo").textContent = "";
   }
   $("pila").innerHTML = (paso.pila || []).map(f => `<span style="--c:var(--${capaDeFuncion(f)})">${esc(f)}</span>`).join("");
@@ -484,8 +492,9 @@ function renderReproductor() {
   // paso, nota, variables
   const d = describir(paso, p);
   const pasoAnterior = lista[indice - 1];
-  const cambioDeCapa = pasoAnterior && paso.capa && pasoAnterior.capa !== paso.capa && R.entrada_a_capa[paso.capa]
-    ? `<p class="capa-nueva"><b>${esc(NOMBRE_CAPA[pasoAnterior.capa] || pasoAnterior.capa)} → ${esc(NOMBRE_CAPA[paso.capa] || paso.capa)}.</b> ${esc(R.entrada_a_capa[paso.capa])}</p>` : "";
+  const textoCapa = (p.arranque ? R.entrada_arranque : R.entrada_a_capa)[paso.capa];
+  const cambioDeCapa = pasoAnterior && paso.capa && pasoAnterior.capa !== paso.capa && textoCapa
+    ? `<p class="capa-nueva"><b>${esc(NOMBRE_CAPA[pasoAnterior.capa] || pasoAnterior.capa)} → ${esc(NOMBRE_CAPA[paso.capa] || paso.capa)}.</b> ${esc(textoCapa)}</p>` : "";
   $("paso").innerHTML = `<div class="paso ${d.mal ? "mal" : ""}">${cambioDeCapa}<div class="que">${esc(d.que)}</div>${d.html}</div>`;
   if (paso.nota) $("nota").innerHTML = `<div class="nota"><h4>${esc(paso.nota.titulo)}</h4><p>${esc(paso.nota.texto)}</p><span class="tema">${esc(paso.nota.tema)}</span></div>`;
   else $("nota").innerHTML = "";

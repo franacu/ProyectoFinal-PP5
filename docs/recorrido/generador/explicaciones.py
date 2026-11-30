@@ -2,6 +2,9 @@
 
 # Cómo se relacionan los pedidos de cada etapa (se muestra arriba de la lista de pedidos).
 ENCADENAN = {
+    "arranque": [["S0", "Arranca el servidor: se arma la aplicación, se conecta a Mongo y se crean los servicios. "
+                        "Pasa UNA sola vez."],
+                 ["A1…", "Recién después llegan los pedidos, que usan esos mismos servicios."]],
     "aviso": [["A1", "El hospital crea el aviso: queda pendiente."],
               ["A2", "El mismo hospital le agrega una nota."],
               ["A3", "El operador lo acepta y nace la emergencia."],
@@ -22,6 +25,7 @@ ENCADENAN = {
 
 # Qué pide cada pedido, en palabras.
 INTENCION = {
+    "S0": "Todavía no llegó ningún pedido. Alguien levanta el backend con uvicorn app.main:app (o docker compose up).",
     "A1": "El hospital (perfil reportante) informa un incendio. Pide CREAR un aviso nuevo.",
     "A2": "El mismo hospital agrega información a SU aviso, que todavía está pendiente.",
     "A3": "El operador revisa el aviso, confirma tipo y gravedad y lo acepta: se pide crear la emergencia.",
@@ -42,6 +46,20 @@ INTENCION = {
 
 # Qué hace cada función que aparece en las grabaciones.
 DESCRIPCION = {
+    # arranque (S0)
+    "crear_aplicacion": "Arma la aplicación FastAPI: le agrega los routers, las rutas del sistema y los manejadores de errores, y le indica qué hacer al arrancar (lifespan).",
+    "crear_aplicacion.<locals>.lifespan": "Lo que corre UNA vez al arrancar el servidor (antes del yield) y al apagarlo (después).",
+    "crear_aplicacion.<locals>._instalar_servicios": "Crea los tres servicios con sus repositorios y el reloj, y los guarda en app.state.",
+    "ConexionMongo.conectar": "Crea el cliente de MongoDB, comprueba con ping que responda y devuelve la base crce.",
+    "Repositorios.__init__": "Junta los tres repositorios en un solo objeto para pasárselos a los servicios.",
+    "Router.__init__": "Crea el APIRouter y registra cada ruta con el método de esta clase que la atiende.",
+    "RepositorioAvisosMongo.__init__": "El repositorio toma la colección avisos. Todavía no lee ni escribe nada.",
+    "RepositorioEmergenciasMongo.__init__": "El repositorio toma la colección emergencias.",
+    "RepositorioFlotaMongo.__init__": "El repositorio toma las colecciones bases y unidades.",
+    "ServicioAvisos.__init__": "Constructor del servicio: guarda el repositorio de avisos, el de emergencias y el reloj.",
+    "ServicioEmergencias.__init__": "Constructor: guarda el repositorio de emergencias, el de la flota y el reloj.",
+    "ServicioRecursos.__init__": "Constructor: guarda el repositorio de la flota y el reloj.",
+    "registrar_manejadores": "Le dice a FastAPI qué función responde cada excepción del dominio (422, 404, 403, 409, 500).",
     # dependencias y seguridad
     "servicio_de_avisos": "Dependencia de FastAPI: entrega el ServicioAvisos que se creó al arrancar la aplicación.",
     "servicio_de_emergencias": "Dependencia de FastAPI: entrega el ServicioEmergencias creado al arrancar.",
@@ -179,13 +197,22 @@ ENTRADA_A_CAPA = {
     "errores": "Algo no cumplió una regla: el dominio lanzó una excepción. Nadie la atrapa en el camino, así que FastAPI la lleva a su manejador, que arma la respuesta de error.",
 }
 
+# En el arranque (S0) las capas se recorren por otro motivo: se CREAN, no atienden un pedido.
+ENTRADA_ARRANQUE = {
+    "app": "Volvemos a main.py, que sigue armando la aplicación.",
+    "router": "Se crea el router: cada ruta queda registrada con el método que la va a atender.",
+    "errores": "Se registran los manejadores de errores: qué responde cada excepción del dominio.",
+    "repositorio": "Se crean los repositorios: cada uno toma su colección de Mongo. Todavía no se lee ni se escribe nada.",
+    "servicio": "Se crea el servicio y recibe sus repositorios y el reloj (inyección por constructor).",
+}
+
 # Condiciones previas: lo que FastAPI resuelve ANTES de ejecutar el método del router.
 # {usuario} y {perfil} se completan con los datos del pedido.
 CONDICION = {
     "servicio_de_avisos": ["Levantamos el servicio",
         "Se llama a servicio_de_avisos(), que solo hace return request.app.state.servicio_avisos: saca de la "
         "aplicación un objeto que ya existe. No toca la base. Ese objeto lo creó main.py UNA vez, al arrancar el "
-        "servidor: ServicioAvisos(repos.avisos, repos.emergencias, reloj), con el repositorio de avisos, el de "
+        "servidor (recorrido S0): ServicioAvisos(repos.avisos, repos.emergencias, reloj), con el repositorio de avisos, el de "
         "emergencias y el reloj adentro. Es el que coordina los casos de uso de los avisos (registrar, agregar "
         "nota, descartar, aceptar); más adelante el router le va a pasar el trabajo a él."],
     "servicio_de_emergencias": ["Levantamos el servicio",
