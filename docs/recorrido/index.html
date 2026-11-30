@@ -35,14 +35,22 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--marca-bord
 
 /* encabezado y etapas */
 header{display:flex;align-items:center;gap:20px;padding:10px 20px;border-bottom:1px solid var(--line)}
-header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none}
-.etapas{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0}
-.etapas button{flex:none;border:0;background:none;padding:7px 5px;border-radius:6px;white-space:nowrap;
-  font:600 15px/1 var(--titulo);color:var(--soft)}
-@media (max-width:1500px){header h1 small,.etapas small{display:none}header{gap:12px}}
-.etapas .separador{flex:none;width:1px;background:var(--line);margin:4px 6px}
-.etapas button[aria-current=true]{background:var(--ink);color:var(--bg)}
-.etapas small{font:500 13px var(--texto);opacity:.75;margin-left:6px}
+header h1{font:700 22px/1 var(--titulo);margin:0;white-space:nowrap;flex:none;display:grid;gap:3px}
+.etapas{display:flex;align-items:center;gap:4px;flex:1;min-width:0;overflow-x:auto;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.etapas button{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid transparent;background:none;padding:6px 10px 6px 6px;border-radius:9px;
+  white-space:nowrap;font:600 15px/1 var(--titulo);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
+.etapas button .num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--soft);font:700 11.5px var(--mono);color:var(--soft)}
+.etapas button.vista .num{background:var(--soft);border-color:var(--soft);color:var(--bg)}
+.etapas button:hover{background:var(--bg);border-color:var(--line)}
+.etapas button:focus-visible{outline:2px solid var(--aqui);outline-offset:1px}
+.etapas button[aria-current=true],.etapas button[aria-current=true]:hover{background:var(--aqui);border-color:var(--aqui);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--aqui) 35%,transparent)}
+.etapas button[aria-current=true] .num{background:#fff;border-color:#fff;color:var(--aqui)}
+.etapas .separador{flex:none;width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.etapas button.vivo .num{border-color:#1f8a4c;color:#1f8a4c}
+.etapas button.vivo[aria-current=true]{background:#1f8a4c;border-color:#1f8a4c;box-shadow:none}
+.etapas button.vivo[aria-current=true] .num{color:#1f8a4c}
+@media (max-width:1500px){header{gap:12px}.etapas button{font-size:14px;padding:5px 8px 5px 5px;gap:5px}.etapas button .num{width:20px;height:20px;font-size:10.5px}}
+@media (max-width:1400px){header h1{font-size:19px}.etapas{gap:2px}.etapas button{font-size:13px;padding:4px 6px 4px 4px;gap:4px}}
 
 /* ruta */
 .ruta{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:14px 20px 10px;border-bottom:1px solid var(--line);position:relative}
@@ -218,7 +226,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 10:50</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 11px var(--texto);color:var(--soft)">versión 30/11 11:00</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -253,7 +261,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=cf02e6ae"></script>
+<script src="datos.js?v=c22e18a9"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -492,7 +500,7 @@ function describir(paso, p) {
 }
 
 function render() {
-  $("etapas").innerHTML = R.etapas.map((x, i) => `${x.minutos === 0 && R.etapas[i - 1].minutos > 0 ? '<span class="separador"></span>' : ""}<button data-etapa="${i}" aria-current="${i === etapa}" title="${esc(x.titulo)}">${x.minutos > 0 ? (i + 1) + ". " : ""}${esc(CORTO[x.id] || x.titulo)}${x.minutos > 0 ? `<small>${x.minutos}′</small>` : ""}</button>`).join("");
+  $("etapas").innerHTML = R.etapas.map((x, i) => `${x.id === "funcionando" ? '<span class="separador"></span>' : ""}<button data-etapa="${i}" aria-current="${i === etapa}" class="${i < etapa ? "vista" : ""} ${x.id === "funcionando" ? "vivo" : ""}" title="${esc(x.titulo)} · ${x.minutos}′"><span class="num">${x.id === "funcionando" ? "▶" : i + 1}</span>${esc(CORTO[x.id] || x.titulo)}</button>`).join("");
   const reproductor = esReproductor();
   $("pedidos").hidden = !reproductor; $("bloque-decis").hidden = !reproductor; $("items").hidden = reproductor;
   $("ficha").hidden = reproductor;
