@@ -206,7 +206,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
 <body>
 <div class="app">
   <header>
-    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 08:00</small></h1>
+    <h1>CRCE · backend <small id="version" style="font:500 12px var(--texto);color:var(--soft)">versión 30/11 08:15</small></h1>
     <nav class="etapas" id="etapas" aria-label="Etapas"></nav>
   </header>
   <div class="ruta" id="ruta"></div>
@@ -243,7 +243,7 @@ svg .caja.marcada rect{stroke:var(--dominio);stroke-width:3;fill:color-mix(in sr
     </div>
   </footer>
 </div>
-<script src="datos.js?v=ae71c09f"></script>
+<script src="datos.js?v=52e1a53a"></script>
 <script>
 {
 const R = window.RECORRIDO;
@@ -373,6 +373,18 @@ const QUIEN = {hospital:"el hospital", operador1:"el operador", recursos1:"el re
 function rutaCorta(p) { return p.ruta.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "…"); }
 const PERFIL_DE = {hospital:"reportante", operador1:"operador", recursos1:"responsable_recursos", ana:"jefe_unidad",
   diego:"jefe_unidad", supervisor1:"supervisor"};
+/* La firma del método del router: sus parámetros dicen qué prepara FastAPI y en qué orden. */
+function htmlFirmaDelRouter(p) {
+  const entrada = p.pasos.find(s => s.tipo === "entra" && s.capa === "router");
+  if (!entrada) return "";
+  const lineas = R.codigo[entrada.archivo];
+  let numero = entrada.linea - 1, firma = lineas[numero].trim();
+  while (!/\)\s*(->.*)?:$/.test(firma) && numero < entrada.linea + 4) firma += " " + lineas[++numero].trim();
+  firma = firma.replace(/\s*->.*$/, "").replace(/:$/, "");
+  return `<p class="explica">¿Por qué estas funciones y en este orden? Son los parámetros del método del router que atiende la ruta:</p>
+    <pre class="json">${esc(firma)}</pre>
+    <p class="explica">FastAPI los prepara de izquierda a derecha antes de ejecutarlo: <code>servicio</code> viene de <code>Depends(servicio_${entrada.archivo.split("/")[1] === "avisos" ? "de_avisos" : entrada.archivo.split("/")[1] === "recursos" ? "de_recursos" : "de_emergencias"})</code> y <code>usuario</code> de <code>Depends(requiere(...))</code>, que a su vez necesita <code>usuario_actual()</code>.</p>`;
+}
 function htmlCondicion(funcion, numero, p, valor) {
   const [pregunta, texto] = R.condicion[funcion];
   const lleno = texto.replaceAll("{usuario}", p.usuario).replaceAll("{perfil}", PERFIL_DE[p.usuario] || "");
@@ -402,7 +414,7 @@ function describir(paso, p) {
       (paso.base.length ? `<br>en la base: ${paso.base.map(b => `<code>${esc(b.operacion)} ${esc(b.coleccion)}</code>`).join(" ")}` : "")};
     case "grupo":
       if (paso.llamadas.every(l => R.condicion[l.funcion])) return {que:"Antes de entrar al router",
-        html:`<ol class="condiciones">${
+        html:`${htmlFirmaDelRouter(p)}<ol class="condiciones">${
           paso.llamadas.map((l, k) => htmlCondicion(l.funcion, k + 1, p, l.valor)).join("")}</ol>`};
       return {que:"Se llaman funciones auxiliares", html:paso.llamadas.map(l => `<code>${esc(l.funcion)}</code> → <code>${esc(l.valor)}</code><br><small>${esc(R.descripcion[l.funcion] || "")}</small>`).join("<br>")};
     case "base": return {que:`MongoDB: ${paso.operacion}`, html:`<p class="explica">El repositorio ejecuta esta operación sobre la base. Es el único punto donde el pedido toca MongoDB.</p>`};

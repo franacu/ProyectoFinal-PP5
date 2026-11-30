@@ -183,15 +183,19 @@ ENTRADA_A_CAPA = {
 # {usuario} y {perfil} se completan con los datos del pedido.
 CONDICION = {
     "servicio_de_avisos": ["Levantamos el servicio",
-        "Se llama a servicio_de_avisos(), que busca el ServicioAvisos que se creó cuando arrancó la aplicación, "
-        "ya conectado a MongoDB y al reloj. Ese servicio se encarga de los casos de uso de los avisos: registrar, "
-        "agregar notas, descartar y aceptar. Más adelante el router le va a pasar el trabajo a él."],
+        "Se llama a servicio_de_avisos(), que solo hace return request.app.state.servicio_avisos: saca de la "
+        "aplicación un objeto que ya existe. No toca la base. Ese objeto lo creó main.py UNA vez, al arrancar el "
+        "servidor: ServicioAvisos(repos.avisos, repos.emergencias, reloj), con el repositorio de avisos, el de "
+        "emergencias y el reloj adentro. Es el que coordina los casos de uso de los avisos (registrar, agregar "
+        "nota, descartar, aceptar); más adelante el router le va a pasar el trabajo a él."],
     "servicio_de_emergencias": ["Levantamos el servicio",
-        "Se llama a servicio_de_emergencias(), que busca el ServicioEmergencias creado al arrancar. Ese servicio se "
+        "Se llama a servicio_de_emergencias(), que saca de app.state el ServicioEmergencias creado al arrancar "
+        "(con el repositorio de emergencias, la flota y el reloj). No toca la base. Ese servicio se "
         "encarga de los casos de uso de emergencias y misiones: crear, asignar, iniciar, registrar novedades, "
         "finalizar y cerrar. Más adelante el router le va a pasar el trabajo a él."],
     "servicio_de_recursos": ["Levantamos el servicio",
-        "Se llama a servicio_de_recursos(), que busca el ServicioRecursos creado al arrancar. Ese servicio se encarga "
+        "Se llama a servicio_de_recursos(), que saca de app.state el ServicioRecursos creado al arrancar (con el "
+        "repositorio de la flota y el reloj). No toca la base. Ese servicio se encarga "
         "de las bases y las unidades: su personal, vehículo, equipo y condición. Más adelante el router le va a "
         "pasar el trabajo a él."],
     "usuario_actual": ["Averiguamos quién manda el pedido",
